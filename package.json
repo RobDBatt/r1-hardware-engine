@@ -35,6 +35,22 @@
                     "name": "Hardware Dashboard"
                 }
             ]
+        },
+        "commands": [
+            {
+                "command": "r1hardware.activateKey",
+                "title": "💎 Unlock Pro Features",
+                "category": "R1 Hardware"
+            }
+        ],
+        "menus": {
+            "view/item/context": [
+                {
+                    "command": "r1hardware.activateKey",
+                    "when": "!r1hardware.isPro",
+                    "group": "navigation"
+                }
+            ]
         }
     },
     "scripts": {

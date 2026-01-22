@@ -1,9 +1,10 @@
 import * as vscode from 'vscode';
 import { HardwareScanner } from './utils/hardwareScanner';
-import { HardwareDashboardProvider } from './views/hardwareDashboard';
+import { HardwareDataProvider } from './views/hardwareDashboard';
 import { ReasoningArtifactProvider } from './views/reasoningArtifact';
 import { HardwareMcpServer } from './mcp/hardwareMcpServer';
 import { ReleaseNotes } from './utils/releaseNotes';
+import { LicenseManager } from './utils/licenseManager';
 
 export function activate(context: vscode.ExtensionContext) {
     console.log('Antigravity R1 Hardware Engine Active');
@@ -11,13 +12,10 @@ export function activate(context: vscode.ExtensionContext) {
     // 0. Show Release Notes if updated
     ReleaseNotes.showIfNew(context);
 
-    // 1. Register Hardware Dashboard
-    const dashboardProvider = new HardwareDashboardProvider(context.extensionUri);
+    // 1. Register Hardware Dashboard tree view
+    const hardwareProvider = new HardwareDataProvider();
     context.subscriptions.push(
-        vscode.window.registerWebviewViewProvider(
-            HardwareDashboardProvider.viewType,
-            dashboardProvider
-        )
+        vscode.window.registerTreeDataProvider('r1HardwareDashboard', hardwareProvider)
     );
 
     // 2. Register Commands
@@ -47,6 +45,26 @@ export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         vscode.commands.registerCommand('r1-engine.reportPerformance', async (tps: number, ttft: number) => {
             await HardwareScanner.reportPerformance(tps, ttft);
+        })
+    );
+
+    // License Activation Command
+    context.subscriptions.push(
+        vscode.commands.registerCommand('r1hardware.activateKey', async () => {
+            const key = await vscode.window.showInputBox({
+                prompt: "Enter your R1 Hardware Pro Key",
+                placeHolder: "R1-PRO-XXXXXXXX",
+                ignoreFocusOut: true
+            });
+
+            if (key) {
+                const success = await LicenseManager.activatePro(key);
+                if (success) {
+                    vscode.window.showInformationMessage("🚀 R1 Pro Activated! 4-bit MLA Cache Unlocked.");
+                } else {
+                    vscode.window.showErrorMessage("Invalid Key. Please check R1Hardware.com/account.");
+                }
+            }
         })
     );
 
