@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.5
+- Fix: SAFE_TARGET_PCT raised from 95% to 98% — the 95% threshold was causing false DENYs on 6GB cards where models genuinely fit. RTX 4050 6GB users now correctly see DOWNGRADED (stabilized to 8K context) instead of a crash warning for the 7B model.
+
 ## 0.2.4
 - Fix: outputConsole.ts had import statement after class definition — compile error in strict module mode.
 - Fix: Pro activation now syncs MCP server authority mode immediately (no restart required).

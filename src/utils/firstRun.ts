@@ -104,10 +104,10 @@ export class FirstRun {
             return 'DeepSeek-R1-Distill-Llama-70B';   // will challenge 40-48GB setups
         } else if (vramGB >= 20) {
             return 'DeepSeek-R1-Distill-Qwen-32B';    // will stress 20-24GB
-        } else if (vramGB >= 10) {
-            return 'DeepSeek-R1-Distill-Qwen-14B';    // will stress 10-16GB
+        } else if (vramGB >= 12) {
+            return 'DeepSeek-R1-Distill-Qwen-14B';    // will stress 12-16GB (10GB gets 7B — 14B won't fit at any context)
         } else {
-            return 'DeepSeek-R1-Distill-Qwen-7B';     // will stress <=8GB
+            return 'DeepSeek-R1-Distill-Qwen-7B';     // <=11GB: 7B fits cleanly
         }
     }
 }

@@ -12,7 +12,7 @@ export interface AuthorityInput {
 
 // --- Constants for Free (Advisory) Hard Wall ---
 const HARD_DENY_PCT_ADVISORY = 110;
-const SAFE_TARGET_PCT_ADVISORY = 95;
+const SAFE_TARGET_PCT_ADVISORY = 98; // raised from 95: 95 was falsely denying models that genuinely fit
 const HARD_DENY_ABS_GB_MARGIN = 0.5;
 
 export function evaluateAuthorityDecision(
