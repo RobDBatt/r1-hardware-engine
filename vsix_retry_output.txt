@@ -1,0 +1,51 @@
+
+> r1-hardware-engine@0.1.10 vsix
+> npx vsce package --no-dependencies
+
+Executing prepublish script 'npm run vscode:prepublish'...
+(node:35772) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> r1-hardware-engine@0.1.10 vscode:prepublish
+> npm run typecheck && npm run compile
+
+
+> r1-hardware-engine@0.1.10 typecheck
+> tsc -p ./ --noEmit
+
+
+> r1-hardware-engine@0.1.10 compile
+> node scripts/bundle.mjs
+
+
+  out\extension.js      588.1kb
+  out\extension.js.map  988.2kb
+
+Done in 66ms
+ INFO  Files included in the VSIX:
+r1-hardware-engine-0.1.10.vsix
+Γö£ΓöÇ [Content_Types].xml 
+Γö£ΓöÇ extension.vsixmanifest 
+ΓööΓöÇ extension/
+   Γö£ΓöÇ CHANGELOG.md [0.61 KB]
+   Γö£ΓöÇ LICENSE.txt [34.97 KB]
+   Γö£ΓöÇ README.md [1.74 KB]
+   Γö£ΓöÇ SECURITY.md [1.48 KB]
+   Γö£ΓöÇ package.json [4.75 KB]
+   Γö£ΓöÇ docs/
+   Γöé  ΓööΓöÇ architecture.md [2.66 KB]
+   Γö£ΓöÇ media/
+   Γöé  Γö£ΓöÇ dashboard.css [4.09 KB]
+   Γöé  Γö£ΓöÇ dashboard.js [1.27 KB]
+   Γöé  ΓööΓöÇ icon.png [4.95 KB]
+   ΓööΓöÇ out/
+      Γö£ΓöÇ extension.js [588.08 KB]
+      Γö£ΓöÇ extension.js.map [988.23 KB]
+      Γö£ΓöÇ mcp/ (2 files) [7.35 KB]
+      Γö£ΓöÇ providers/ (4 files) [21.14 KB]
+      Γö£ΓöÇ utils/ (14 files) [34.16 KB]
+      ΓööΓöÇ views/ (4 files) [18.76 KB]
+
+=> Run vsce ls --tree to see all included files.
+
+ DONE  Packaged: C:\Sites-Vercel\LLM\r1-hardware-engine-0.1.10.vsix (37 files, 369.65 KB)

@@ -1,0 +1,30 @@
+
+> r1-hardware-engine@0.1.10 vsix
+> npx vsce package --no-dependencies
+
+Executing prepublish script 'npm run vscode:prepublish'...
+(node:26628) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> r1-hardware-engine@0.1.10 vscode:prepublish
+> npm run typecheck && npm run compile
+
+
+> r1-hardware-engine@0.1.10 typecheck
+> tsc -p ./ --noEmit
+
+
+> r1-hardware-engine@0.1.10 compile
+> node scripts/bundle.mjs
+
+
+  out\extension.js      588.1kb
+  out\extension.js.map  988.2kb
+
+Done in 75ms
+ ERROR  The following include patterns in the "files" property in package.json do not match any files packaged in the extension:
+  - LICENSE
+Remove any include pattern which is not needed.
+
+=> Run vsce ls --tree to see all included files.
+=> Use --allow-unused-files-patterns to skip this check

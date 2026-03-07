@@ -8,21 +8,21 @@ export class AffiliateMapper {
     private static readonly REFS: Record<string, string> = {
         'RTX 4090': 'https://antigravity.ai/ref/rtx-4090',
         'RTX 6000 Ada': 'https://antigravity.ai/ref/rtx-6000-ada',
-        'H100 Cloud': 'https://antigravity.ai/ref/h100-cloud'
+        'H100 Cloud': 'https://runpod.io?ref=5d4j9ruq'
     };
 
     static getRecommendation(currentVramGB: number, targetVramGB: number): UpgradeRecommendation {
         if (targetVramGB > 80) {
             return {
-                hardware: 'H100 NVLink Cluster (Cloud Bursting)',
+                hardware: 'Rent H100 Cluster (RunPod)',
                 projectedTPSBoost: 80,
                 affiliateUrl: this.REFS['H100 Cloud']
             };
         } else if (targetVramGB > 24) {
             return {
-                hardware: 'NVIDIA RTX 6000 Ada (48GB)',
+                hardware: 'Rent A6000 / A40 (RunPod)',
                 projectedTPSBoost: 45,
-                affiliateUrl: this.REFS['RTX 6000 Ada']
+                affiliateUrl: this.REFS['H100 Cloud'] // Route mid-tier cloud needs to RunPod too
             };
         } else {
             return {

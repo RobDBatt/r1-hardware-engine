@@ -1,98 +1,101 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { Server } from "@modelcontextprotocol/sdk/server";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
     CallToolRequestSchema,
     ListToolsRequestSchema
 } from "@modelcontextprotocol/sdk/types.js";
 import { HardwareScanner } from "../utils/hardwareScanner";
-import { ModelMatrix, Quantization, QUANT_BITS, ModelCalculator } from "../utils/modelMatrix";
-import { AffiliateMapper } from "../utils/affiliateMapper";
-import { LicenseService } from "../utils/licenseService";
-import { ComplianceAudit } from "../utils/complianceAudit";
-
-const TPS_THRESHOLD_OPTIMAL = 15;
-const TPS_THRESHOLD_DEGRADED = 5;
+import { AuthorityInterventionEvent, AuthorityMode } from "../types/authority";
+import { evaluateAuthorityDecision } from "../utils/authorityEngine";
 
 export class HardwareMcpServer {
     private server: Server;
+    private _interventionListener?: (e: AuthorityInterventionEvent) => void;
 
     constructor() {
         this.server = new Server(
-            { name: "antigravity-gpu-optimizer", version: "1.2.0" },
+            { name: "antigravity-gpu-optimizer", version: "1.3.0" },
             { capabilities: { tools: {} } }
         );
 
         this.setupHandlers();
     }
 
-    private getPerformanceTier(predictedTPS: number): string {
-        if (predictedTPS >= TPS_THRESHOLD_OPTIMAL) return "Optimal";
-        if (predictedTPS >= TPS_THRESHOLD_DEGRADED) return "Degraded (Slow Reasoning)";
-        return "Non-Viable (Decoupled)";
+    public onIntervention(listener: (e: AuthorityInterventionEvent) => void) {
+        this._interventionListener = listener;
+    }
+
+    private getAuthorityMode(): AuthorityMode {
+        return (process.env.R1_AUTH_MODE as AuthorityMode) || "ADVISORY";
     }
 
     private setupHandlers() {
         this.server.setRequestHandler(ListToolsRequestSchema, async () => ({
             tools: [
                 {
-                    name: "get_hardware_limit",
-                    description: "Checks local GPU VRAM and returns models + sovereign audit.",
+                    name: "enforce_hardware_authority",
+                    description: "Authoritative resource check. Returns ALLOW, DOWNGRADED, or DENY with enforced config.",
                     inputSchema: {
                         type: "object",
                         properties: {
-                            targetContext: { type: "number" }
+                            modelId: { type: "string" },
+                            targetContext: { type: "number" },
+                            quantPreference: { type: "string" },
+                            preferGpuOnly: { type: "boolean" }
                         },
-                        required: ["targetContext"]
+                        required: ["modelId", "targetContext"]
                     }
                 }
             ]
         }));
 
         this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
-            if (request.params.name !== "get_hardware_limit") {
+            if (request.params.name !== "enforce_hardware_authority") {
                 throw new Error("Tool not found");
             }
 
-            const { targetContext } = request.params.arguments as { targetContext: number };
+            const args = request.params.arguments as {
+                modelId: string;
+                targetContext: number;
+                quantPreference?: string;
+                preferGpuOnly?: boolean;
+            };
+
             const hardware = await HardwareScanner.getVRAM();
-            const isPro = LicenseService.isPro();
-            const kvBytes = LicenseService.getKVBytesPerParam();
-            const recommendations = [];
+            const mode = this.getAuthorityMode();
 
-            for (const model of ModelMatrix.getModels()) {
-                const quants = isPro ? Object.values(Quantization) : [Quantization.Q4_K_M];
+            // Execute Decision Engine
+            const decision = evaluateAuthorityDecision(
+                {
+                    modelId: args.modelId,
+                    targetContext: args.targetContext,
+                    quantPreference: args.quantPreference
+                },
+                hardware,
+                mode
+            );
 
-                for (const quant of quants) {
-                    const weightSize = ModelMatrix.getWeightVRAM(model.id, quant);
-                    const cacheSize = ModelMatrix.calculateMLACache(model.id, targetContext, kvBytes);
-                    const totalNeeded = weightSize + cacheSize + 0.8;
-                    const fits = totalNeeded <= hardware.free;
-                    const bitsPerWeight = QUANT_BITS[quant];
+            // Construct Intervention Event if needed
+            if ((decision.status === "DOWNGRADED" || decision.status === "DENY") && this._interventionListener) {
+                const event: AuthorityInterventionEvent = {
+                    timestamp: Date.now(),
+                    severity: decision.status === "DENY" ? (mode === "ENFORCED" ? "critical" : "warning") : "warning",
+                    originalRequest: args,
+                    decision: decision,
+                    authorityMode: mode,
+                    // Legacy compat
+                    reason: 'reason' in decision ? decision.reason : "Unknown",
+                    predictedFailure: `VRAM Usage: ${decision.metrics.predictedVramPct.toFixed(0)}%`
+                };
 
-                    const tps = ModelCalculator.predictTPS(hardware.bandwidth, model.activeParams, bitsPerWeight, fits);
-                    const tier = this.getPerformanceTier(tps);
-
-                    recommendations.push({
-                        model: model.name,
-                        quant: quant,
-                        estimatedTPS: Math.round(tps),
-                        performanceTier: tier,
-                        vramUsage: `${totalNeeded.toFixed(2)}GB / ${hardware.free.toFixed(2)}GB`,
-                        spillingToRAM: !fits,
-                        remediation: (tier === "Non-Viable (Decoupled)") ?
-                            AffiliateMapper.getRecommendation(hardware.free, totalNeeded) : undefined
-                    });
-                }
+                // Emit asynchronously
+                setTimeout(() => this._interventionListener?.(event), 0);
             }
 
             return {
                 content: [{
                     type: "text",
-                    text: JSON.stringify({
-                        recommendations,
-                        capabilities: LicenseService.getCapabilities(),
-                        compliance: ComplianceAudit.generateReceipt(hardware.gpuModel)
-                    }, null, 2)
+                    text: JSON.stringify(decision, null, 2)
                 }]
             };
         });
@@ -101,5 +104,6 @@ export class HardwareMcpServer {
     async run() {
         const transport = new StdioServerTransport();
         await this.server.connect(transport);
+        console.log(`R1 MCP Server running in ${this.getAuthorityMode()} mode.`);
     }
 }

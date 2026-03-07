@@ -1,8 +1,0 @@
-.vscode/**
-.github/**
-node_modules/**
-src/**
-tsconfig.json
-.vscodeignore
-vsc-extension-quickstart.md
-*.vsix

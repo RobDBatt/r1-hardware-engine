@@ -54,13 +54,32 @@ export class HardwareScanner {
     private static async scanNvidia(): Promise<HardwareStats> {
         try {
             const { stdout } = await execAsync('nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader,nounits');
-            const [name, total, free] = stdout.trim().split(',').map(s => s.trim());
+            const lines = stdout.trim().split('\n');
+            if (lines.length === 0 || !lines[0].includes(',')) {
+                throw new Error('Invalid nvidia-smi output');
+            }
+
+            const [name, total, free] = lines[0].split(',').map(s => s.trim());
+            const vramTotalGB = parseFloat(total) / 1024;
+
+            // Heuristic for memory bandwidth based on model names
+            let bandwidth = 100; // Default
+            if (name.includes('4090')) bandwidth = 1008;
+            else if (name.includes('3090')) bandwidth = 936;
+            else if (name.includes('4080')) bandwidth = 716;
+            else if (name.includes('3080')) bandwidth = 760;
+            else if (name.includes('A100')) bandwidth = 1555;
+            else if (name.includes('H100')) bandwidth = 3350;
+            else if (name.includes('4070')) bandwidth = 256;
+            else if (name.includes('4060')) bandwidth = 256;
+            else if (name.includes('4050')) bandwidth = 192;
 
             return {
-                vramTotalGB: parseFloat(total) / 1024,
+                vramTotalGB,
                 vramAvailableGB: parseFloat(free) / 1024,
                 gpuModel: name,
-                isAppleSilicon: false
+                isAppleSilicon: false,
+                memoryBandwidthGBs: bandwidth
             };
         } catch (error) {
             console.error('NVIDIA-SMI failed:', error);
@@ -84,11 +103,18 @@ export class HardwareScanner {
             const gpuLines = gpuInfo.split('\n');
             const gpuModel = gpuLines.find(line => line.includes('Chipset Model'))?.split(':')[1].trim() || 'Apple GPU';
 
+            // Bandwidth heuristic for Apple Silicon
+            let bandwidth = 100; // Base default
+            if (gpuModel.includes('Ultra')) bandwidth = 800;
+            else if (gpuModel.includes('Max')) bandwidth = 400;
+            else if (gpuModel.includes('Pro')) bandwidth = 200;
+
             return {
                 vramTotalGB: totalMemoryGB, // Apple Silicon uses Unified Memory
                 vramAvailableGB: totalMemoryGB * 0.7, // Heuristic: ~70% available for LLM
                 gpuModel: gpuModel,
-                isAppleSilicon: isAppleSilicon
+                isAppleSilicon: isAppleSilicon,
+                memoryBandwidthGBs: bandwidth
             };
         } catch (error) {
             console.error('Mac hardware scan failed:', error);
@@ -119,13 +145,12 @@ export class HardwareScanner {
             );
 
             if (selection === "Share Report") {
-                vscode.env.openExternal(vscode.Uri.parse('https://github.com/antigravity-labs/r1-hardware-engine/issues/new?template=hardware_report.md'));
+                vscode.env.openExternal(vscode.Uri.parse('https://github.com/RobDBatt/r1-hardware-engine/issues/new?template=hardware_report.md'));
             }
         }
     }
 
     private static getFallbackStats(): HardwareStats {
-        const totalMem = os.totalmem() / (1024 ** 3);
         return {
             vramTotalGB: 0,
             vramAvailableGB: 0,

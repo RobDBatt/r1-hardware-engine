@@ -50,6 +50,17 @@ export class ReasoningArtifactProvider {
         this._panel?.webview.postMessage({ type: 'clear' });
     }
 
+
+    static pushIntervention(reason: string, details: string) {
+        // Muted yellow/amber style
+        const message = `\n\n────────────────────────────────\n🛡 Authority Intervention\n${reason}\n${details}\n────────────────────────────────\n\n`;
+        // We can just push text for now, assuming the stream handles it.
+        // For styling, we might need HTML, but the current implementation treats everything as text/buffer.
+        // The current implementation is textContent based. 
+        // Let's send text.
+        this.pushContent(message);
+    }
+
     private static _getHtml() {
         return `<!DOCTYPE html>
             <html lang="en">

@@ -1,76 +1,150 @@
 {
-    "name": "r1-hardware-engine",
-    "displayName": "R1 Hardware Engine",
-    "description": "Local LLM Hardware Compatibility & Orchestration Engine for DeepSeek-R1",
-    "version": "0.1.0",
-    "license": "GPL-3.0",
-    "publisher": "R1Hardware",
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/RobDBatt/r1-hardware-engine.git"
-    },
-    "homepage": "https://github.com/RobDBatt/r1-hardware-engine#readme",
-    "engines": {
-        "vscode": "^1.75.0"
-    },
-    "categories": [
-        "Other"
-    ],
-    "activationEvents": [],
-    "main": "./out/extension.js",
-    "contributes": {
-        "viewsContainers": {
-            "activitybar": [
-                {
-                    "id": "r1-engine-sidebar",
-                    "title": "R1 Engine",
-                    "icon": "$(circuit-board)"
-                }
-            ]
-        },
-        "views": {
-            "r1-engine-sidebar": [
-                {
-                    "id": "r1-hardware-dashboard",
-                    "name": "Hardware Dashboard"
-                }
-            ]
-        },
-        "commands": [
-            {
-                "command": "r1hardware.activateKey",
-                "title": "💎 Unlock Pro Features",
-                "category": "R1 Hardware"
-            }
-        ],
-        "menus": {
-            "view/item/context": [
-                {
-                    "command": "r1hardware.activateKey",
-                    "when": "!r1hardware.isPro",
-                    "group": "navigation"
-                }
-            ]
+  "name": "r1-hardware-engine",
+  "displayName": "R1 Hardware Engine",
+  "description": "Local execution authority for running LLMs safely, enforcing hardware-aware limits, stabilization, and crash prevention.",
+  "version": "0.2.0",
+  "publisher": "R1Hardware",
+  "icon": "media/icon.png",
+  "license": "GPL-3.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RobDBatt/r1-hardware-engine.git"
+  },
+  "homepage": "https://r1hardware.com",
+  "bugs": {
+    "url": "https://github.com/RobDBatt/r1-hardware-engine/issues"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:r1-engine.activateProKey",
+    "onCommand:r1hardware.activateKey",
+    "onCommand:r1hardware.upgradeToPro",
+    "onCommand:r1-engine.dev.printTelemetry",
+    "onCommand:r1-engine.exportBlessedProfile",
+    "onCommand:r1-engine.openReasoning",
+    "onCommand:r1-engine.scanHardware",
+    "onCommand:r1-engine.simulateThinking",
+    "onCommand:r1-engine.toggleProMode",
+    "onCommand:r1-engine.validateAndRun",
+    "onStartupFinished",
+    "onView:r1-hardware-dashboard-v3"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "r1-engine-sidebar",
+          "title": "R1 Hardware Engine",
+          "icon": "media/icon.png"
         }
+      ]
     },
-    "scripts": {
-        "vscode:prepublish": "npm run compile",
-        "compile": "tsc -p ./",
-        "watch": "tsc -watch -p ./",
-        "pretest": "npm run compile && npm run lint",
-        "lint": "eslint src --ext ts",
-        "test": "node ./out/test/runTest.js"
+    "views": {
+      "r1-engine-sidebar": [
+        {
+          "id": "r1-hardware-dashboard-v3",
+          "name": "Hardware Dashboard",
+          "type": "webview"
+        }
+      ]
     },
-    "devDependencies": {
-        "@types/node": "16.x",
-        "@types/vscode": "^1.75.0",
-        "@typescript-eslint/eslint-plugin": "^5.59.1",
-        "@typescript-eslint/parser": "^5.59.1",
-        "eslint": "^8.39.0",
-        "typescript": "^5.0.4"
-    },
-    "dependencies": {
-        "@modelcontextprotocol/sdk": "^1.25.2",
-        "@vscode/webview-ui-toolkit": "^1.4.0"
-    }
+    "commands": [
+      {
+        "command": "r1-engine.scanHardware",
+        "title": "R1 Hardware: Scan Hardware",
+        "category": "R1 Hardware"
+      },
+      {
+        "command": "r1-engine.openReasoning",
+        "title": "R1 Hardware: Open Reasoning",
+        "category": "R1 Hardware"
+      },
+      {
+        "command": "r1-engine.toggleProMode",
+        "title": "R1 Hardware: Toggle Pro Mode",
+        "category": "R1 Hardware"
+      },
+      {
+        "command": "r1-engine.simulateThinking",
+        "title": "R1 Hardware: Simulate Thinking",
+        "category": "R1 Hardware"
+      },
+      {
+        "command": "r1-engine.validateAndRun",
+        "title": "R1 Hardware: Validate & Run Local Model",
+        "category": "R1 Hardware",
+        "description": "Evaluates a model request against live hardware limits and authorizes safe execution."
+      },
+      {
+        "command": "r1-engine.exportBlessedProfile",
+        "title": "R1 Hardware: Export Blessed Profile",
+        "category": "R1 Hardware",
+        "description": "Exports a hardware-safe model profile stamped by the authority engine."
+      },
+      {
+        "command": "r1-engine.activateProKey",
+        "title": "R1 Hardware: Activate Premium Stabilization",
+        "category": "R1 Hardware",
+        "description": "Activates premium authority mode when a valid license key is provided."
+      },
+      {
+        "command": "r1-engine.dev.printTelemetry",
+        "title": "R1 Hardware: Dev \u2014 Print Local Telemetry",
+        "category": "R1 Hardware",
+        "description": "Prints local, anonymous authority telemetry counters (development only)."
+      },
+      {
+        "command": "r1hardware.activateKey",
+        "title": "R1 Hardware: \ud83d\udc8e Activate License Key",
+        "category": "R1 Hardware",
+        "description": "Enter your Pro license key to unlock the full model library."
+      },
+      {
+        "command": "r1hardware.upgradeToPro",
+        "title": "R1 Hardware: \u2b06\ufe0f Upgrade to Pro \u2014 $19",
+        "category": "R1 Hardware",
+        "description": "Opens the purchase page for a lifetime Pro license."
+      }
+    ]
+  },
+  "files": [
+    "out/**",
+    "media/**",
+    "docs/**",
+    "package.json",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE.txt"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p ./ --noEmit",
+    "compile": "node scripts/bundle.mjs",
+    "vscode:prepublish": "npm run typecheck && npm run compile",
+    "vsix": "npx vsce package --no-dependencies",
+    "vsix:inspect": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$vsix = Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1; Remove-Item -Recurse -Force .\\_vsixcheck -ErrorAction SilentlyContinue; Expand-Archive $vsix.FullName -DestinationPath .\\_vsixcheck -Force; Write-Host 'VSIX:' $vsix.Name; Write-Host 'Has out/extension.js:' (Test-Path .\\_vsixcheck\\extension\\out\\extension.js); Write-Host 'Has node_modules/zod:' (Test-Path .\\_vsixcheck\\extension\\node_modules\\zod);\"",
+    "publish:openvsx": "npm run vsix && npm run vsix:inspect && npx ovsx publish (Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName --pat $env:OVSX_PAT"
+  },
+  "devDependencies": {
+    "@types/node": "18.x",
+    "@types/vscode": "^1.75.0",
+    "@typescript-eslint/eslint-plugin": "^5.59.1",
+    "@typescript-eslint/parser": "^5.59.1",
+    "@vscode/vsce": "^2.26.0",
+    "esbuild": "^0.20.2",
+    "eslint": "^8.39.0",
+    "ovsx": "^0.8.4",
+    "typescript": "^5.0.4"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.2",
+    "@vscode/webview-ui-toolkit": "^1.4.0",
+    "zod": "^3.23.8"
+  }
 }

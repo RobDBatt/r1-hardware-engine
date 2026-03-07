@@ -1,8 +1,8 @@
 {
     "compilerOptions": {
-        "module": "commonjs",
+        "module": "node16",
         "target": "ES2020",
-        "moduleResolution": "node",
+        "moduleResolution": "node16",
         "outDir": "out",
         "lib": [
             "ES2020"
@@ -16,5 +16,8 @@
     "exclude": [
         "node_modules",
         ".vscode-test"
+    ],
+    "include": [
+        "src/**/*"
     ]
 }
