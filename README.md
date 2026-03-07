@@ -1,81 +1,62 @@
 # R1 Hardware Engine
-> **Verification Note:** This repository is linked to the Open VSX namespace claim issue: 
-> https://github.com/EclipseFdn/open-vsx.org/issues/7489
+**Local-First Hardware Orchestration for High-Performance AI**
 
-This extension provides local-first hardware orchestration for DeepSeek-R1 models.
+R1 Hardware Engine predicts AI model performance based on your local hardware and executes workloads entirely on-device. It estimates VRAM fit, quantization tiers, and throughput before execution — no cloud required.
 
-## Features
+---
 
-### 1. Hardware Autodetect
-- Automatically detects GPU VRAM and system memory bandwidth.
-- Supports NVIDIA GPUs (via `nvidia-smi`) and Apple Silicon (Unified Memory).
+### **Infrastructure Guarantees**
+- **No Telemetry** — No usage, hardware, or model data is collected.
+- **Local-Only by Design** — Code and weights never leave your machine.
+- **No Background Network Activity** — Network access occurs only during explicit user actions (e.g., license activation or opening external links).
 
-### 2. The R1-Matrix
-- Comprehensive lookup for DeepSeek-R1 variants: 14B, 32B, 70B, and 671B (Full MoE).
-- Precise VRAM requirements for `Q4_K_M`, `Q8_0`, and `IQ4_XS` quantizations.
+---
 
-### 3. MLA KV-Cache Logic
-- Implements the "Reasoning Buffer" calculation using the MLA (Multi-Head Latent Attention) formula.
-- Predicts VRAM pressure based on context length.
+### **Core Capabilities**
+- **Hardware Autodetection** — GPU VRAM and system memory analysis (CUDA + Apple Silicon).
+- **Compatibility Matrix** — Fit analysis across model sizes and quantization tiers.
+- **Performance Tiering** — Predicts Optimal / Degraded / Non-Viable execution before load.
+- **VRAM Heatmap** — Visualizes current usage and upgrade impact.
 
-### 4. Hardware Dashboard
-- "VRAM Heatmap" sidebar view.
-- Real-time compatibility status (Fits in VRAM vs. Spilling to RAM).
-- **Auto-Config Button**: Writes optimized settings to `.agent-settings`.
+---
 
-### 5. Reasoning Artifacts
-- Streams `<think>` blocks into a dedicated, terminal-style window.
-- Decouples reasoning traces from the main chat for cleaner UI.
+### **Model Library**
 
-### 6. MCP Integration
-- Exposes `get_hardware_limit` tool to other agents via Model Context Protocol.
-- **Enterprise Ready**: Includes local-only compliance signals and data-egress verification.
-- **Pro Features**: Support for advanced quantization (IQ4_XS, Q8_0) and multi-GPU orchestration.
+**Free — DeepSeek R1 Family (6 models)**
+- DeepSeek R1 1.5B, 7B, 14B, 32B, 70B, 671B MoE
 
-## Business & Enterprise Logic
+**Pro — Full Library (22 models) — $19 lifetime**
+- Meta Llama 4: Scout 17B, Maverick 17B MoE, 3.3 70B, 3.2 3B
+- Alibaba Qwen3: 7B, 14B, 32B, 72B, 235B MoE
+- Mistral AI: 7B, Small 24B
+- Microsoft Phi-4: 14B, Mini 3.8B
+- Google Gemma 3: 4B, 12B, 27B
 
-### 🚀 Monetization Hooks
-The engine identifies "Moments of Pain" where local hardware is insufficient and provides explicit **Upgrade Paths**:
-- **Local Upgrade**: Recommendations for RTX 4090 / RTX 6000 Ada with affiliate-ready deep links.
-- **Cloud Transition**: Latency-aware suggestions for A100/H100 clusters via verified partners.
+---
 
-### 🛡️ Enterprise Compliance
-Provides a first-class `compliance` artifact in every agent response:
-- `dataEgress: false` - Verified no data leaves the machine.
-- `modelExecution: local-only` - Weights remained on-device.
-- `auditHash` - A unique SHA-256 footprint for security logging.
+### **Pro Features**
+- Full 22-model library with VRAM predictions per quantization tier
+- 4-bit KV cache quantization
+- Multi-GPU load balancing
+- Advanced context reduction strategies
 
-### 💎 Pro vs Free Tiers
-- **Free**: Provides standard Q4_K_M metrics and VRAM heatmap.
-- **Pro**: Unlocks KV-Cache Quantization, detailed Multi-GPU load balancing, and Enterprise Audit Reports.
+**[⚡ Upgrade to Pro — $19 lifetime →](https://buy.stripe.com/3cI6oJ3Yc74JbIk5ffa7C08)**
 
-## Hardware Calculations
+---
 
-### Reasoning Buffer (MLA)
-Formula used: `(Layers * LatentDim * 2 bytes) / 1024^3` GB per 1k tokens.
+### **How to Activate Pro**
+1. Purchase at the link above — license key delivered by email instantly.
+2. In VS Code: `Ctrl+Shift+P` → `R1 Hardware: 💎 Activate License Key`
+3. Paste your key and press Enter. Pro unlocks permanently.
 
-### Performance Tiering
-- **Optimal (≥15 TPS)**: Recommended for real-time vibe coding.
-- **Degraded (≥5 TPS)**: Suitable for deep architecture reasoning.
-- **Non-Viable**: Triggers upgrade path logic.
+---
 
-## 🤝 Community Intelligence
-Our performance heuristics are powered by the community. To maintain a **Privacy First** approach, we do not use telemetry. Instead, users can voluntarily "Tune the Matrix" by sharing performance benchmarks via GitHub issues.
+### **Install / Links**
 
-If you encounter unusual performance (low TPS or high latency) on hardware that should be capable, please use the **"Tune the Matrix"** button in the dashboard to help us recalibrate the engine for everyone.
+[Install via Open VSX](https://open-vsx.org/extension/R1Hardware/r1-hardware-engine) | [r1hardware.com](https://r1hardware.com) | [Source](https://github.com/RobDBatt/r1-hardware-engine)
 
-## Configuration
-Model settings are saved to `.agent-settings` in the project root:
-```json
-{
-  "model": "DeepSeek-R1-Distill-Qwen-32B",
-  "quantization": "Q4_K_M",
-  "timestamp": "2026-01-18T..."
-}
-```
+### Support
+- GitHub Issues: https://github.com/RobDBatt/r1-hardware-engine/issues
+- Security / Private Contact: security@r1hardware.com
 
-## 🛣️ Roadmap (v1.1+)
-- **Multi-GPU Orchestration**: Distributed KV-cache and model weight splitting across multiple local GPUs.
-- **Automated Quantization Selection**: Real-time calibration based on current VRAM pressure vs. required logic depth.
-- **Enterprise "Air-Gapped" Mode**: Hardened compliance receipts and local-only model download management.
-- **Virtualized High-Context Artifacts**: Enhanced virtual scrolling for context windows up to 128k.
+Security issues: see SECURITY.md
