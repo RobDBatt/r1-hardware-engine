@@ -1,3 +1,5 @@
+import * as vscode from 'vscode';
+
 export class OutputConsole {
     private static channel = vscode.window.createOutputChannel("R1 Hardware Engine");
 
@@ -9,4 +11,3 @@ export class OutputConsole {
         }
     }
 }
-import * as vscode from 'vscode';

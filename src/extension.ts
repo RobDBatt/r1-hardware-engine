@@ -202,6 +202,8 @@ export async function activate(context: vscode.ExtensionContext) {
                     const result = await LicenseManager.activatePro(key, context);
                     if (result.success) {
                         LicenseService.setProActive(true);
+                        process.env.R1_AUTH_MODE = 'ENFORCED'; // sync MCP server mode
+                        if (hardwareProvider) hardwareProvider.update(); // refresh dashboard
                         vscode.window.showInformationMessage(`✅ ${result.message}`);
                     } else {
                         vscode.window.showErrorMessage(`❌ ${result.message}`);

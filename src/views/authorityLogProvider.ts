@@ -108,6 +108,8 @@ export class AuthorityLogProvider implements vscode.WebviewViewProvider {
                             return;
                         }
 
+                        list.innerHTML = log.map(item => {
+                            const time = new Date(item.timestamp).toLocaleTimeString();
                             const reason = item.decision ? item.decision.reason : (item.reason || 'Unknown Intervention');
                             const failure = item.decision && item.decision.metrics 
                                 ? \`Predicted VRAM \${item.decision.metrics.predictedVramPct.toFixed(0)}%\` 

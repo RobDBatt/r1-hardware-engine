@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.4
+- Fix: outputConsole.ts had import statement after class definition — compile error in strict module mode.
+- Fix: Pro activation now syncs MCP server authority mode immediately (no restart required).
+- Fix: Dashboard now refreshes instantly on Pro activation — upgrade banner disappears without reload.
+
+## 0.2.3
+- Fix: authority log sidebar was broken — missing `log.map()` and `time` variable causing JS error on every intervention event. Log panel now renders correctly.
+
 ## 0.2.2
 - Fix: authority engine now uses FULL_MATRIX so Pro model IDs (Llama 4, Qwen3, Mistral, Phi-4, Gemma 3) resolve correctly instead of silently returning DENY: Unknown model ID.
 
