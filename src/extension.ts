@@ -7,6 +7,7 @@ import { AuthorityInterventionEvent, AuthorityDecision } from './types/authority
 import { requestExecutionAuthority } from './utils/requestExecutionAuthority';
 // Note: HardwareMcpServer will be lazy‑loaded inside activate() to avoid top‑level import failures
 import { ReleaseNotes } from './utils/releaseNotes';
+import { FirstRun } from './utils/firstRun';
 import { OutputConsole } from './utils/outputConsole';
 import { LicenseService } from './utils/licenseService';
 import { LicenseManager } from './utils/licenseManager';
@@ -100,7 +101,10 @@ export async function activate(context: vscode.ExtensionContext) {
         vscode.window.showErrorMessage(`R1 Engine: Failed to initialize dashboard provider: ${createError}`);
     }
 
-    // 0. Show Release Notes if updated (Wrapped in try-catch to prevent activation death)
+    // 0. First-run hardware demo (new installs only) — shows the tool working immediately
+    FirstRun.maybeRun(context).catch(e => console.error('R1 Engine: FirstRun failed:', e));
+
+    // Show Release Notes if version updated (existing users)
     try {
         ReleaseNotes.showIfNew(context);
     } catch (e) {

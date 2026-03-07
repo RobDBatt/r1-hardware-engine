@@ -1,6 +1,6 @@
 import { AuthorityDecision, AuthorityMode, RuntimeConfig, DecisionMetrics } from '../types/authority';
 import { HardwareStats } from './hardwareScanner';
-import { ModelMatrix, Quantization, QUANT_BITS, ModelCalculator, R1_MATRIX } from './modelMatrix';
+import { ModelMatrix, Quantization, QUANT_BITS, ModelCalculator, FULL_MATRIX } from './modelMatrix';
 import { AffiliateMapper } from './affiliateMapper';
 import { LicenseService } from './licenseService';
 
@@ -20,7 +20,7 @@ export function evaluateAuthorityDecision(
     hardware: { free: number, total: number, bandwidth: number },
     mode: AuthorityMode
 ): AuthorityDecision {
-    const modelSpec = R1_MATRIX[input.modelId];
+    const modelSpec = FULL_MATRIX[input.modelId];
     if (!modelSpec) {
         return {
             status: "DENY",

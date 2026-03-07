@@ -11,7 +11,7 @@ export interface AuthorityRequest {
     targetContext: number;
     quantPreference?: string;
     preferGpuOnly?: boolean;
-    source: "ui" | "mcp";
+    source: "ui" | "mcp" | "first-run";
 }
 
 export async function requestExecutionAuthority(input: AuthorityRequest): Promise<AuthorityDecision> {

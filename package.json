@@ -2,7 +2,7 @@
   "name": "r1-hardware-engine",
   "displayName": "R1 Hardware Engine",
   "description": "Local execution authority for running LLMs safely, enforcing hardware-aware limits, stabilization, and crash prevention.",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "publisher": "R1Hardware",
   "icon": "media/icon.png",
   "license": "GPL-3.0",

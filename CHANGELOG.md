@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+- Fix: authority engine now uses FULL_MATRIX so Pro model IDs (Llama 4, Qwen3, Mistral, Phi-4, Gemma 3) resolve correctly instead of silently returning DENY: Unknown model ID.
+
+## 0.2.1
+- First-run experience: on new install, automatically scans hardware and runs a live authority decision so users see the tool working within seconds.
+- Authority result shown as VS Code notification (ALLOW / DOWNGRADED / DENY) with actionable next steps.
+- Model selected for first-run is calibrated to the user's VRAM to produce a meaningful (non-trivial) decision.
+
 ## 0.1.5
 - Fixed sidebar error by declaring view type as "webview".
 - Bumped version to 0.1.5.
