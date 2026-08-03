@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.1
+
+Packaging only — no functional change from 0.5.0.
+
+0.5.0 shipped with neither a `.vscodeignore` nor an npm `files` property, so
+vsce packaged the whole working tree: internal audit and planning documents,
+build logs, three extracted copies of previous releases, an old `.vsix`, and
+the full TypeScript source. 222 files, of which about a dozen were the
+extension.
+
+Nothing sensitive was in it — no credentials, tokens or payment configuration
+were present, verified by scanning the published package — but it was several
+megabytes of things users should never have received.
+
+Adds `.vscodeignore`, and `out/` is now cleaned before packaging so stale
+per-file artifacts from an older `tsc` build stop being included.
+
+  222 files / 2.11 MB  ->  15 files / 623 KB
+
+Anyone on 0.5.0 can update at their convenience; the extension itself behaves
+identically.
+
 ## 0.5.0
 
 Minor rather than patch: verdicts change. Configurations that previously

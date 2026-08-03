@@ -2,7 +2,7 @@
   "name": "r1-hardware-engine",
   "displayName": "R1 Hardware Engine",
   "description": "Free, open-source hardware-fit prediction for local LLMs — tells you before you load a model whether it'll run, and can actually gate execution for real via Ollama.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "publisher": "R1Hardware",
   "icon": "media/icon.png",
   "license": "GPL-3.0",

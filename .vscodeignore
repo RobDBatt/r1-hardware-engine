@@ -1,0 +1,44 @@
+# What NOT to ship to users.
+#
+# 0.5.0 went out without this file and without an npm `files` property, so
+# vsce packaged the working tree: internal audit docs, build logs, three
+# extracted copies of previous releases, and an old .vsix. 8.29 MB of which
+# almost none was the extension. Keep this file.
+
+# source and build tooling — the repo is the source of truth
+src/**
+scripts/**
+tsconfig.json
+.eslintrc.json
+diagnostic.js
+
+# working directories from packaging and license checks
+_vsixcheck/**
+_ovsxcheck/**
+_vsixlicensecheck/**
+
+# previous packages and archives
+*.vsix
+*.zip
+**/*.vsix.zip
+
+# build logs
+vsix_*.txt
+
+# internal planning and audits — not user-facing
+AUDIT_*.md
+PLAN.md
+E2E_RELEASE_CHECKLIST.md
+PUBLIC_EMBARRASSMENT_PREFLIGHT.md
+LICENSE_MIT_LEGACY.md
+Wiki/**
+
+# repo/dev config
+.github/**
+.vscode/**
+.gitignore
+node_modules/**
+
+# Deliberately shipped: out/*.js and out/*.js.map (readable stack traces in
+# bug reports), media/**, package.json, README.md, CHANGELOG.md, LICENSE.txt,
+# SECURITY.md, docs/architecture.md
