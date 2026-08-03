@@ -5,10 +5,12 @@ export interface UpgradeRecommendation {
 }
 
 export class AffiliateMapper {
+    // Plain, non-affiliate links — R1 Hardware Engine doesn't take a cut of
+    // any hardware or cloud-rental recommendation.
     private static readonly REFS: Record<string, string> = {
-        'RTX 4090': 'https://antigravity.ai/ref/rtx-4090',
-        'RTX 6000 Ada': 'https://antigravity.ai/ref/rtx-6000-ada',
-        'H100 Cloud': 'https://runpod.io?ref=5d4j9ruq'
+        'RTX 4090': 'https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/',
+        'RTX 6000 Ada': 'https://www.nvidia.com/en-us/design-visualization/rtx-6000/',
+        'H100 Cloud': 'https://www.runpod.io/'
     };
 
     static getRecommendation(currentVramGB: number, targetVramGB: number): UpgradeRecommendation {

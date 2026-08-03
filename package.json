@@ -1,8 +1,8 @@
 {
   "name": "r1-hardware-engine",
   "displayName": "R1 Hardware Engine",
-  "description": "Local execution authority for running LLMs safely, enforcing hardware-aware limits, stabilization, and crash prevention.",
-  "version": "0.2.6",
+  "description": "Free, open-source hardware-fit prediction for local LLMs — tells you before you load a model whether it'll run, and can actually gate execution for real via Ollama.",
+  "version": "0.4.1",
   "publisher": "R1Hardware",
   "icon": "media/icon.png",
   "license": "GPL-3.0",
@@ -18,18 +18,26 @@
     "vscode": "^1.75.0"
   },
   "categories": [
+    "Machine Learning",
+    "Data Science",
     "Other"
   ],
+  "keywords": [
+    "llm",
+    "ollama",
+    "mcp",
+    "model context protocol",
+    "gpu",
+    "vram",
+    "local llm",
+    "ai agent",
+    "hardware"
+  ],
   "activationEvents": [
-    "onCommand:r1-engine.activateProKey",
-    "onCommand:r1hardware.activateKey",
-    "onCommand:r1hardware.upgradeToPro",
-    "onCommand:r1-engine.dev.printTelemetry",
     "onCommand:r1-engine.exportBlessedProfile",
     "onCommand:r1-engine.openReasoning",
     "onCommand:r1-engine.scanHardware",
     "onCommand:r1-engine.simulateThinking",
-    "onCommand:r1-engine.toggleProMode",
     "onCommand:r1-engine.validateAndRun",
     "onStartupFinished",
     "onView:r1-hardware-dashboard-v3"
@@ -66,11 +74,6 @@
         "category": "R1 Hardware"
       },
       {
-        "command": "r1-engine.toggleProMode",
-        "title": "R1 Hardware: Toggle Pro Mode",
-        "category": "R1 Hardware"
-      },
-      {
         "command": "r1-engine.simulateThinking",
         "title": "R1 Hardware: Simulate Thinking",
         "category": "R1 Hardware"
@@ -86,30 +89,6 @@
         "title": "R1 Hardware: Export Blessed Profile",
         "category": "R1 Hardware",
         "description": "Exports a hardware-safe model profile stamped by the authority engine."
-      },
-      {
-        "command": "r1-engine.activateProKey",
-        "title": "R1 Hardware: Activate Premium Stabilization",
-        "category": "R1 Hardware",
-        "description": "Activates premium authority mode when a valid license key is provided."
-      },
-      {
-        "command": "r1-engine.dev.printTelemetry",
-        "title": "R1 Hardware: Dev \u2014 Print Local Telemetry",
-        "category": "R1 Hardware",
-        "description": "Prints local, anonymous authority telemetry counters (development only)."
-      },
-      {
-        "command": "r1hardware.activateKey",
-        "title": "R1 Hardware: \ud83d\udc8e Activate License Key",
-        "category": "R1 Hardware",
-        "description": "Enter your Pro license key to unlock the full model library."
-      },
-      {
-        "command": "r1hardware.upgradeToPro",
-        "title": "R1 Hardware: \u2b06\ufe0f Upgrade to Pro \u2014 $19",
-        "category": "R1 Hardware",
-        "description": "Opens the purchase page for a lifetime Pro license."
       }
     ]
   },
@@ -128,6 +107,7 @@
     "compile": "node scripts/bundle.mjs",
     "vscode:prepublish": "npm run typecheck && npm run compile",
     "vsix": "npx vsce package --no-dependencies",
+    "test": "tsx src/dev/authoritySelfTest.ts && tsx src/dev/enforcementSelfTest.ts",
     "vsix:inspect": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$vsix = Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1; Remove-Item -Recurse -Force .\\_vsixcheck -ErrorAction SilentlyContinue; Expand-Archive $vsix.FullName -DestinationPath .\\_vsixcheck -Force; Write-Host 'VSIX:' $vsix.Name; Write-Host 'Has out/extension.js:' (Test-Path .\\_vsixcheck\\extension\\out\\extension.js); Write-Host 'Has node_modules/zod:' (Test-Path .\\_vsixcheck\\extension\\node_modules\\zod);\"",
     "publish:openvsx": "npm run vsix && npm run vsix:inspect && npx ovsx publish (Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName --pat $env:OVSX_PAT"
   },
@@ -140,6 +120,7 @@
     "esbuild": "^0.20.2",
     "eslint": "^8.39.0",
     "ovsx": "^0.8.4",
+    "tsx": "^4.19.2",
     "typescript": "^5.0.4"
   },
   "dependencies": {

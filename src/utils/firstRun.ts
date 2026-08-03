@@ -79,15 +79,18 @@ export class FirstRun {
 
         } else {
             // DENY — this is the most dramatic / compelling first impression
+            const hasRemediation = decision.status === 'DENY' && decision.remediation && decision.remediation.length > 0;
+            const opts = ['Try a Smaller Model'];
+            if (hasRemediation) opts.push('View Upgrade Options');
+
             const selection = await vscode.window.showErrorMessage(
                 `🚫 R1 Authority: ${modelShort} at 16K context would crash your system — ${predPct}% predicted VRAM on ${gpu} (${vramStr}). Execution blocked.`,
-                'Try a Smaller Model',
-                'Upgrade to Pro — $19'
+                ...opts
             );
             if (selection === 'Try a Smaller Model') {
                 vscode.commands.executeCommand('r1-engine.validateAndRun');
-            } else if (selection === 'Upgrade to Pro — $19') {
-                vscode.commands.executeCommand('r1hardware.upgradeToPro');
+            } else if (selection === 'View Upgrade Options' && decision.status === 'DENY' && decision.remediation) {
+                decision.remediation.forEach(r => vscode.env.openExternal(vscode.Uri.parse(r.affiliateUrl)));
             }
         }
     }

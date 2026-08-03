@@ -4,12 +4,8 @@ let interventionCount = 0;
 // ── Button wiring (safe, no inline onclick needed) ──────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
     const btnRefresh   = document.getElementById('btn-refresh');
-    const btnEnterKey  = document.getElementById('btn-enter-key');
-    const btnBuyNow    = document.getElementById('btn-buy-now');
 
     if (btnRefresh)  btnRefresh.addEventListener('click',  () => vscode.postMessage({ type: 'refreshHardware' }));
-    if (btnEnterKey) btnEnterKey.addEventListener('click', () => vscode.postMessage({ type: 'activateKey' }));
-    if (btnBuyNow)   btnBuyNow.addEventListener('click',   () => vscode.postMessage({ type: 'upgradeToPro' }));
 });
 
 // ── Message handler ─────────────────────────────────────────────────────────
@@ -47,15 +43,14 @@ function handleStats(stats) {
         else if (pct > 75) bar.classList.add('warning');
     }
 
-    // Pro banner + status badge
-    const isExtract = stats.isExtract || false;
+    // Status badge — R1 Hardware Engine is fully free; all models unlocked.
     const banner = document.getElementById('pro-banner');
-    if (banner) banner.style.display = isExtract ? 'none' : 'block';
+    if (banner) banner.style.display = 'none';
 
     const badge = document.getElementById('status-badge');
     if (badge) {
-        badge.textContent = isExtract ? 'PRO MODE' : 'FREE MODE';
-        badge.className = 'badge ' + (isExtract ? 'pro' : 'free');
+        badge.textContent = 'FULL LIBRARY';
+        badge.className = 'badge free';
     }
 
     // Authority mode banner
@@ -120,24 +115,7 @@ function createLogItem(e) {
     const status = e.decision.status;
 
     let remediationHtml = '';
-    if (status === 'DENY' && e.decision.premiumResolves && e.decision.premiumPreview) {
-        const prev = e.decision.premiumPreview;
-        remediationHtml = `
-            <div class="remediation-panel premium-crossing">
-                <div style="font-weight:600;margin-bottom:4px;color:var(--vscode-charts-green);">Premium Stabilization Available</div>
-                <div style="margin-bottom:8px;">This request was denied to prevent a crash. Premium can stabilize it safely.</div>
-                <div style="font-size:0.9em;font-family:monospace;background:rgba(0,0,0,0.2);padding:6px;border-radius:4px;margin-bottom:8px;">
-                    <div><strong>Premium would enforce:</strong></div>
-                    <div>Model: ${prev.enforcedConfig.modelId.replace('DeepSeek-R1-Distill-Qwen-', 'R1-')}</div>
-                    <div>Context: ${e.originalRequest.targetContext} → ${prev.enforcedConfig.context}</div>
-                    <div>Quant: ${e.originalRequest.quantPreference || 'Q4_K_M'} → ${prev.enforcedConfig.quantization}</div>
-                    <div>KV Cache: ${prev.enforcedConfig.kvCacheMode}</div>
-                    <div>Pred. VRAM: ${prev.metrics.predictedVramGB.toFixed(1)}GB (${prev.metrics.predictedVramPct.toFixed(0)}%)</div>
-                    <div>Est TPS: ${prev.metrics.estimatedTPS}</div>
-                </div>
-                <button id="btn-activate-pro-log" style="width:100%;background:var(--vscode-charts-green);color:black;font-weight:600;padding:6px;border:none;cursor:pointer;border-radius:2px;">Enable Premium Stabilization</button>
-            </div>`;
-    } else if (status === 'DENY' && e.decision.remediation) {
+    if (status === 'DENY' && e.decision.remediation) {
         remediationHtml = `
             <div class="remediation-panel">
                 <div><strong>Why:</strong> ${e.decision.reason}</div>
@@ -152,10 +130,6 @@ function createLogItem(e) {
         <div class="delta">${e.originalRequest.modelId} (${e.originalRequest.targetContext})</div>
         <div style="opacity:0.6;margin-top:2px;">${e.decision.reason || 'Approved safe configuration.'}</div>
         ${remediationHtml}`;
-
-    // Wire up the log-level pro button if present
-    const proBtn = div.querySelector('#btn-activate-pro-log');
-    if (proBtn) proBtn.addEventListener('click', () => vscode.postMessage({ type: 'activateKey' }));
 
     return div;
 }

@@ -5,13 +5,12 @@ import { ReasoningArtifactProvider } from './views/reasoningArtifact';
 import { AuthorityLogProvider } from './views/authorityLogProvider';
 import { AuthorityInterventionEvent, AuthorityDecision } from './types/authority';
 import { requestExecutionAuthority } from './utils/requestExecutionAuthority';
+import { launchModel } from './utils/modelLauncher';
 // Note: HardwareMcpServer will be lazy‑loaded inside activate() to avoid top‑level import failures
 import { ReleaseNotes } from './utils/releaseNotes';
 import { FirstRun } from './utils/firstRun';
 import { OutputConsole } from './utils/outputConsole';
 import { LicenseService } from './utils/licenseService';
-import { LicenseManager } from './utils/licenseManager';
-import { LocalTelemetry } from './utils/telemetry';
 
 // Create a global output channel
 const outputChannel = vscode.window.createOutputChannel("R1 Engine Status");
@@ -20,9 +19,8 @@ export async function activate(context: vscode.ExtensionContext) {
     vscode.window.showInformationMessage('R1 Engine Activating (Authority Mode)');
     outputChannel.appendLine('R1 Engine: Activation sequence started.');
 
-    // Initialize Secrets / Authority / Telemetry
+    // Initialize Secrets / Authority
     await LicenseService.init(context);
-    LocalTelemetry.init(context);
 
     // 0. Status Bar & Log
     const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
@@ -127,105 +125,9 @@ export async function activate(context: vscode.ExtensionContext) {
         })
     );
 
-    // Dev-Only Pro Toggle
-    context.subscriptions.push(
-        vscode.commands.registerCommand('r1-engine.toggleProMode', async () => {
-            // Guard for Dev/Debug
-            const config = vscode.workspace.getConfiguration('r1-engine');
-            const isDev = process.env.NODE_ENV === 'development' || config.get('devMode') === true;
-
-            if (!isDev) {
-                vscode.window.showErrorMessage('This command is disabled in production (Authority Mode Active).');
-                return;
-            }
-
-            const currentAuth = await LicenseService.getAuthorityMode();
-            if (currentAuth === 'ENFORCED') {
-                await LicenseService.clearLicenseToken();
-                vscode.window.showInformationMessage("Authority Mode: ADVISORY (License Cleared)");
-            } else {
-                await LicenseService.setLicenseToken("R1-PRO-DEVTOKEN8"); // Matches 8 char requirement from regex
-                vscode.window.showInformationMessage("Authority Mode: ENFORCED (Dev Token Set)");
-            }
-        })
-    );
-
     context.subscriptions.push(
         vscode.commands.registerCommand('r1-engine.reportPerformance', async (tps: number, ttft: number) => {
             await HardwareScanner.reportPerformance(tps, ttft);
-        })
-    );
-
-    // Dev-Only Telemetry Print
-    context.subscriptions.push(
-        vscode.commands.registerCommand('r1-engine.dev.printTelemetry', async () => {
-            const config = vscode.workspace.getConfiguration('r1-engine');
-            const isDev = process.env.NODE_ENV === 'development' || config.get('devMode') === true;
-
-            if (!isDev) {
-                return; // Silent no-op/hidden in prod
-            }
-
-            const snapshot = LocalTelemetry.getSnapshot();
-            outputChannel.appendLine(`[Telemetry Snapshot]`);
-            outputChannel.appendLine(`premiumCrossingPointCount: ${snapshot.premiumCrossingPointCount}`);
-            outputChannel.show();
-        })
-    );
-
-    // License Activation Command (v1.1 — real Supabase validation)
-    context.subscriptions.push(
-        vscode.commands.registerCommand('r1hardware.activateKey', async () => {
-            const key = await vscode.window.showInputBox({
-                prompt: 'Enter your R1 Hardware Engine Pro license key',
-                placeHolder: 'R1-PRO-XXXXXXXX',
-                password: false,
-                ignoreFocusOut: true,
-                validateInput: (value) => {
-                    if (!value) return 'Please enter a key';
-                    if (!/^R1-PRO-[A-Z0-9]{8}$/i.test(value.trim())) {
-                        return 'Invalid format. Key should look like: R1-PRO-XXXXXXXX';
-                    }
-                    return null;
-                },
-            });
-
-            if (!key) return;
-
-            await vscode.window.withProgress(
-                {
-                    location: vscode.ProgressLocation.Notification,
-                    title: 'Validating license key...',
-                    cancellable: false,
-                },
-                async () => {
-                    const result = await LicenseManager.activatePro(key, context);
-                    if (result.success) {
-                        LicenseService.setProActive(true);
-                        process.env.R1_AUTH_MODE = 'ENFORCED'; // sync MCP server mode
-                        if (hardwareProvider) hardwareProvider.update(); // refresh dashboard
-                        vscode.window.showInformationMessage(`✅ ${result.message}`);
-                    } else {
-                        vscode.window.showErrorMessage(`❌ ${result.message}`);
-                    }
-                }
-            );
-        })
-    );
-
-    // Upgrade to Pro — opens Stripe payment page
-    context.subscriptions.push(
-        vscode.commands.registerCommand('r1hardware.upgradeToPro', async () => {
-            const selection = await vscode.window.showInformationMessage(
-                'Unlock R1 Hardware Engine Pro — $19 one-time lifetime license.',
-                'Upgrade Now ($19)',
-                'Already have a key'
-            );
-            if (selection === 'Upgrade Now ($19)') {
-                vscode.env.openExternal(vscode.Uri.parse('https://buy.stripe.com/3cI6oJ3Yc74JbIk5ffa7C08'));
-            } else if (selection === 'Already have a key') {
-                vscode.commands.executeCommand('r1hardware.activateKey');
-            }
         })
     );
 
@@ -327,20 +229,27 @@ export async function activate(context: vscode.ExtensionContext) {
     );
 
     function runModel(config: any) {
-        outputChannel.appendLine(`Starting local execution (Enforced): ${JSON.stringify(config)}`);
-        vscode.window.showInformationMessage(`🚀 Launching ${config.modelId} (Context: ${config.context}, KV: ${config.kvCacheMode})...`);
+        outputChannel.appendLine(`R1 Engine: Launch requested (Enforced config): ${JSON.stringify(config)}`);
+
+        vscode.window.withProgress({
+            location: vscode.ProgressLocation.Notification,
+            title: `R1: Launching ${config.modelId} via Ollama...`,
+            cancellable: false
+        }, async () => {
+            const result = await launchModel(config);
+            outputChannel.appendLine(`R1 Engine: Launch result — launched=${result.launched}, backend=${result.backend}. ${result.message}`);
+
+            if (result.launched) {
+                vscode.window.showInformationMessage(`✅ ${result.message}`);
+            } else {
+                vscode.window.showWarningMessage(`⚠️ Did not launch: ${result.message}`);
+            }
+        });
     }
 
-    // Export Blessed Profile (Extract Only)
+    // Export Blessed Profile
     context.subscriptions.push(
         vscode.commands.registerCommand('r1-engine.exportBlessedProfile', async () => {
-            const isPro = LicenseService.isPro();
-
-            if (!isPro) {
-                vscode.window.showErrorMessage("🚫 Export Forbidden: Extract (Pro) license required to export certified profiles.");
-                return;
-            }
-
             // Wizard
             const modelLabel = await vscode.window.showQuickPick(['7B', '14B', '32B'], { placeHolder: 'Export: Select Target Model' }) as "7B" | "14B" | "32B" | undefined;
             if (!modelLabel) return;
@@ -381,8 +290,7 @@ export async function activate(context: vscode.ExtensionContext) {
                 },
                 metadata: {
                     blessedAt: new Date().toISOString(),
-                    engine: "R1 Hardware Engine v0.1.10",
-                    license: "EXTRACT_PRO_TIER",
+                    engine: "R1 Hardware Engine",
                     authorityMode: await LicenseService.getAuthorityMode()
                 }
             };
@@ -442,10 +350,6 @@ export async function activate(context: vscode.ExtensionContext) {
     try {
         import('./mcp/hardwareMcpServer.js')
             .then(async ({ HardwareMcpServer }) => {
-                // Pass Authority Mode via Env
-                const mode = await LicenseService.getAuthorityMode();
-                process.env.R1_AUTH_MODE = mode;
-
                 const mcpServer = new HardwareMcpServer();
 
                 // Bridge MCP Interventions to VS Code UX
@@ -456,7 +360,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
                 // Run without awaiting; catch any async errors to prevent activation crash
                 mcpServer.run()
-                    .then(() => console.log(`R1 Engine: MCP Server is online (${mode}).`))
+                    .then(() => console.log(`R1 Engine: MCP Server is online.`))
                     .catch((err: unknown) => console.error('Failed to start R1 Hardware MCP Server:', err));
             })
             .catch((err: unknown) => console.error('Failed to load MCP module:', err));

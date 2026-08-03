@@ -31,10 +31,11 @@ This security policy applies to:
 
 R1 Hardware Engine is designed as a local-first infrastructure tool.
 
-- No telemetry is collected.
-- No user data, model data, or hardware metrics are transmitted.
-- Core execution runs locally with no background network activity.
-- Network access occurs only during explicit user actions (e.g. license activation or opening external links).
+- No telemetry is collected or transmitted. There are no analytics endpoints, local or remote.
+- No user data, model data, or hardware metrics are transmitted off the machine.
+- Hardware detection runs locally only (`nvidia-smi` / `sysctl` / `system_profiler`), with no network activity.
+- The `run_local_model` MCP tool and the dashboard's "Execute" action make an HTTP call to a locally running Ollama instance (`127.0.0.1:11434`) to actually launch a model — this never leaves the machine, but it is a real local network call, not just an external-link open.
+- Beyond that, network access only occurs when you explicitly open an external link (e.g. a hardware-upgrade recommendation or the project website).
 
 ---
 

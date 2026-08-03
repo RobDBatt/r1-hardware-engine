@@ -1,7 +1,11 @@
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import * as os from 'os';
-import * as vscode from 'vscode';
+// NOTE: 'vscode' is intentionally NOT imported at module scope. Everything in
+// this file except reportPerformance() is pure hardware-detection logic with
+// no VS Code dependency, which is what lets it run under plain Node (e.g. in
+// the self-tests and CI) instead of only inside the extension host. The one
+// method that needs the VS Code API loads it lazily, on demand.
 
 const execAsync = promisify(exec);
 
@@ -139,6 +143,7 @@ export class HardwareScanner {
 
         if (isHighEnd && (tps < 2 || ttft > 10)) {
             this._anomalyReported = true;
+            const vscode = await import('vscode');
             const selection = await vscode.window.showInformationMessage(
                 "Unusual performance detected. Help us tune the heuristics for your hardware by sharing a report.",
                 "Share Report"
