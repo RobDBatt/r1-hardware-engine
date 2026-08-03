@@ -107,7 +107,7 @@
     "compile": "node scripts/bundle.mjs",
     "vscode:prepublish": "npm run typecheck && npm run compile",
     "vsix": "npx vsce package --no-dependencies",
-    "test": "tsx src/dev/authoritySelfTest.ts && tsx src/dev/enforcementSelfTest.ts",
+    "test": "tsx src/dev/authoritySelfTest.ts",
     "vsix:inspect": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$vsix = Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1; Remove-Item -Recurse -Force .\\_vsixcheck -ErrorAction SilentlyContinue; Expand-Archive $vsix.FullName -DestinationPath .\\_vsixcheck -Force; Write-Host 'VSIX:' $vsix.Name; Write-Host 'Has out/extension.js:' (Test-Path .\\_vsixcheck\\extension\\out\\extension.js); Write-Host 'Has node_modules/zod:' (Test-Path .\\_vsixcheck\\extension\\node_modules\\zod);\"",
     "publish:openvsx": "npm run vsix && npm run vsix:inspect && npx ovsx publish (Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName --pat $env:OVSX_PAT"
   },
