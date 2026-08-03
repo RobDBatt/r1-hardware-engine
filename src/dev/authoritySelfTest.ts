@@ -60,11 +60,25 @@ const CASES: Case[] = [
             + 'A DENY here means localAttention is being ignored',
     },
     {
-        name: 'Llama 4 Scout at 8K — chunk size boundary',
-        modelId: 'Llama-4-Scout-17B', ctx: 8192, freeGB: 22, totalGB: 24,
+        name: 'Llama 4 Scout at 8K on 96 GB — chunk size boundary',
+        modelId: 'Llama-4-Scout-17B', ctx: 8192, freeGB: 90, totalGB: 96,
         expect: 'ALLOW',
         why: 'chunk size is exactly 8192, so nothing is capped yet and KV must match '
-            + 'the plain formula',
+            + 'the plain formula. Needs a machine that can actually hold 67 GB of '
+            + 'weights — on 24 GB this correctly denies, which is a different test',
+    },
+    {
+        name: 'Llama 4 Scout on a 24 GB card — MoE footprint',
+        modelId: 'Llama-4-Scout-17B', ctx: 8192, freeGB: 22, totalGB: 24,
+        expect: 'DENY',
+        why: 'Scout is 109B total (17B active) and needs ~67 GB at Q4. Sizing it from '
+            + 'the 17B in its name gave 11 GB and a confident ALLOW on a 4090',
+    },
+    {
+        name: 'Llama 4 Maverick on a 96 GB card — MoE footprint',
+        modelId: 'Llama-4-Maverick-17B', ctx: 8192, freeGB: 90, totalGB: 96,
+        expect: 'DENY',
+        why: '400B total needs ~245 GB at Q4; it does not fit even a 96 GB machine',
     },
     {
         name: '70B on a 12 GB card',

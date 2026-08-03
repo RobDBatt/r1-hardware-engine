@@ -11,6 +11,9 @@ export interface ModelSpec {
   layers: number;
   hiddenSize: number;
   latentDim: number;
+  /** Total params live in paramsB. MoE models also declare the subset that is
+   *  active per token — used for throughput only, never for footprint. */
+  activeParamsB?: number;
   vramGB: {
     Q4_K_M: number;
     Q8_0: number;
@@ -80,6 +83,7 @@ export const R1_MATRIX: Record<string, ModelSpec> = {
     name: 'R1-671B (MoE)',
     family: 'DeepSeek R1',
     paramsB: 671,
+    activeParamsB: 37,
     layers: 61,
     hiddenSize: 7168,
     latentDim: 576,
@@ -92,25 +96,31 @@ export const R1_MATRIX: Record<string, ModelSpec> = {
 // ------------------------------------------------------------------
 export const PRO_MATRIX: Record<string, ModelSpec> = {
   // Meta Llama 4
+  // Llama 4 is MoE: every expert is resident in VRAM, only the compute is
+  // sparse. Sizing these from the 17B in their name — the ACTIVE parameter
+  // count — understated Scout by 6x and Maverick by 22x. paramsB is total.
+  // Footprints verified against ollama.com/library/llama4/tags, 2026-08-03.
   'Llama-4-Scout-17B': {
-    name: 'Llama 4 Scout (17B)',
+    name: 'Llama 4 Scout (109B MoE)',
     family: 'Meta Llama 4',
-    paramsB: 17,
+    paramsB: 109,
+    activeParamsB: 17,
     layers: 48,
     hiddenSize: 5120,
     latentDim: 2048,
-    vramGB: { Q4_K_M: 11.0, Q8_0: 18.5, IQ4_XS: 9.9 },
+    vramGB: { Q4_K_M: 67.0, Q8_0: 117.0, IQ4_XS: 60.3 },
     localAttention: { window: 8192, globalEvery: 4 },
     proOnly: true,
   },
   'Llama-4-Maverick-17B': {
-    name: 'Llama 4 Maverick (17B MoE)',
+    name: 'Llama 4 Maverick (400B MoE)',
     family: 'Meta Llama 4',
-    paramsB: 17,
+    paramsB: 400,
+    activeParamsB: 17,
     layers: 48,
     hiddenSize: 5120,
     latentDim: 2048,
-    vramGB: { Q4_K_M: 11.2, Q8_0: 18.8, IQ4_XS: 10.1 },
+    vramGB: { Q4_K_M: 245.0, Q8_0: 428.0, IQ4_XS: 220.5 },
     localAttention: { window: 8192, globalEvery: 4 },
     proOnly: true,
   },
@@ -171,6 +181,7 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     name: 'Qwen3 (235B MoE)',
     family: 'Alibaba Qwen3',
     paramsB: 235,
+    activeParamsB: 22,
     layers: 94,
     hiddenSize: 4096,
     latentDim: 1024,
@@ -222,7 +233,12 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     proOnly: true,
   },
 
-  // Google Gemma 3
+  // Google Gemma 3 — the 4B/12B/27B builds are multimodal. Their vramGB
+  // figures come from the shipped Ollama packages, which bundle the SigLIP
+  // vision tower (~400M params) alongside the text weights, so the projector
+  // is already accounted for. Not modelled: each image also consumes 256
+  // context tokens (mm_tokens_per_image), so image-heavy sessions grow the KV
+  // cache faster than the context slider implies.
   'Gemma-3-4B': {
     name: 'Gemma 3 (4B)',
     family: 'Google Gemma',
@@ -230,7 +246,7 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     layers: 34,
     hiddenSize: 2560,
     latentDim: 2048,
-    vramGB: { Q4_K_M: 2.6, Q8_0: 4.3, IQ4_XS: 2.4 },
+    vramGB: { Q4_K_M: 3.3, Q8_0: 5.0, IQ4_XS: 3.0 },
     localAttention: { window: 1024, globalEvery: 6 },
     proOnly: true,
   },
@@ -241,7 +257,7 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     layers: 48,
     hiddenSize: 3840,
     latentDim: 4096,
-    vramGB: { Q4_K_M: 7.8, Q8_0: 12.9, IQ4_XS: 7.1 },
+    vramGB: { Q4_K_M: 8.1, Q8_0: 13.2, IQ4_XS: 7.4 },
     localAttention: { window: 1024, globalEvery: 6 },
     proOnly: true,
   },
@@ -336,7 +352,11 @@ export class ModelMatrix {
     return Object.entries(matrix).map(([id, model]) => {
       // MoE models have fewer active params during inference
       const isMoE = model.name.includes('MoE') || id === 'DeepSeek-R1-Full';
-      const activeParams = isMoE ? Math.round(model.paramsB * 0.055) : model.paramsB;
+      /* Prefer the declared figure. The 5.5% fallback was calibrated on
+         DeepSeek R1 (37B of 671B) and is wrong elsewhere — Llama 4 Scout is
+         17B of 109B, or 15.6%. It only affects throughput, never footprint. */
+      const activeParams = model.activeParamsB
+        ?? (isMoE ? Math.round(model.paramsB * 0.055) : model.paramsB);
       return { id, activeParams, ...model };
     });
   }
