@@ -93,14 +93,10 @@
     ]
   },
   "files": [
-    "out/**",
-    "media/**",
-    "docs/**",
-    "package.json",
+    "out",
     "README.md",
-    "CHANGELOG.md",
-    "SECURITY.md",
-    "LICENSE.txt"
+    "LICENSE.txt",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "typecheck": "tsc -p ./ --noEmit",
@@ -127,5 +123,8 @@
     "@modelcontextprotocol/sdk": "^1.25.2",
     "@vscode/webview-ui-toolkit": "^1.4.0",
     "zod": "^3.23.8"
+  },
+  "bin": {
+    "r1-hardware-mcp": "./out/mcp-server.js"
   }
 }

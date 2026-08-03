@@ -143,7 +143,12 @@ export class HardwareScanner {
 
         if (isHighEnd && (tps < 2 || ttft > 10)) {
             this._anomalyReported = true;
-            const vscode = await import('vscode');
+            /* Editor-only affordance. This module is also bundled into the
+               standalone MCP server, where there is no extension host and no
+               window to prompt in. The .catch lets esbuild leave `vscode`
+               unresolved in that build, and this no-ops at runtime. */
+            const vscode = await import('vscode').catch(() => null);
+            if (!vscode) return;
             const selection = await vscode.window.showInformationMessage(
                 "Unusual performance detected. Help us tune the heuristics for your hardware by sharing a report.",
                 "Share Report"

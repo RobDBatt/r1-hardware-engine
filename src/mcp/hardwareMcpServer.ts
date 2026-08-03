@@ -132,6 +132,9 @@ export class HardwareMcpServer {
     async run() {
         const transport = new StdioServerTransport();
         await this.server.connect(transport);
-        console.log(`R1 MCP Server running.`);
+        /* stderr, never stdout. On a stdio transport the client reads stdout as
+           newline-delimited JSON-RPC, so a plain console.log injects a
+           non-protocol line into the stream and breaks the session. */
+        console.error(`R1 MCP Server running.`);
     }
 }
