@@ -2,7 +2,7 @@
   "name": "r1-hardware-engine",
   "displayName": "R1 Hardware Engine",
   "description": "Free, open-source hardware-fit prediction for local LLMs — tells you before you load a model whether it'll run, and can actually gate execution for real via Ollama.",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "publisher": "R1Hardware",
   "icon": "media/icon.png",
   "license": "GPL-3.0",
@@ -92,12 +92,6 @@
       }
     ]
   },
-  "files": [
-    "out",
-    "README.md",
-    "LICENSE.txt",
-    "CHANGELOG.md"
-  ],
   "scripts": {
     "typecheck": "tsc -p ./ --noEmit",
     "compile": "node scripts/bundle.mjs",
@@ -105,7 +99,7 @@
     "vsix": "npx vsce package --no-dependencies",
     "test": "tsx src/dev/authoritySelfTest.ts",
     "vsix:inspect": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$vsix = Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1; Remove-Item -Recurse -Force .\\_vsixcheck -ErrorAction SilentlyContinue; Expand-Archive $vsix.FullName -DestinationPath .\\_vsixcheck -Force; Write-Host 'VSIX:' $vsix.Name; Write-Host 'Has out/extension.js:' (Test-Path .\\_vsixcheck\\extension\\out\\extension.js); Write-Host 'Has node_modules/zod:' (Test-Path .\\_vsixcheck\\extension\\node_modules\\zod);\"",
-    "publish:openvsx": "npm run vsix && npm run vsix:inspect && npx ovsx publish (Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName --pat $env:OVSX_PAT"
+    "publish:openvsx": "npm run vsix && node scripts/publish.mjs"
   },
   "devDependencies": {
     "@types/node": "18.x",

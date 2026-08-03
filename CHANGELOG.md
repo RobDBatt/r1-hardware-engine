@@ -1,5 +1,79 @@
 # Changelog
 
+## 0.5.0
+
+Minor rather than patch: verdicts change. Configurations that previously
+returned ALLOW may now return DOWNGRADED or DENY, and some false DENYs are
+gone. Nothing about how you use the extension changes — what it decides does.
+
+### Fixed — the engine was under-predicting memory
+
+- **KV cache was understated ~4x on every model.** `latentDim` was not
+  architecture data: across all models it took one of three values
+  (128/256/512) assigned by rough model size, and 512 is DeepSeek's MLA
+  `kv_lora_rank` — correct for the one genuinely-MLA model and wrongly
+  generalised to fifteen GQA models with no KV compression at all. It is now
+  derived per model from its `config.json` as `2 × num_key_value_heads ×
+  head_dim`; `DeepSeek-R1-Full` keeps real MLA math (`kv_lora_rank +
+  qk_rope_head_dim` = 576). Worked example — DeepSeek R1 14B at 32K on a
+  16 GB card predicted 11.4 GB and allowed the run; it actually needs
+  ~16.2 GB. That ALLOW was a crash.
+
+- **MoE models were sized by active parameters.** Llama 4 was sized from the
+  17B in its name. MoE keeps every expert resident in VRAM and only the
+  compute is sparse, so footprint follows total parameters. Scout 11 GB → 67 GB
+  (109B total), Maverick 11.2 GB → 245 GB (400B total). The engine was telling
+  anyone with a 24 GB card that Scout fit comfortably.
+
+- **Interleaved local attention was ignored**, which over-corrected the above.
+  Gemma 3 (window 1024, every 6th layer global) and Llama 4 (chunked 8192,
+  every 4th) cap most layers rather than holding full context. Counting them
+  as fully global overstated Gemma 3 27B at 32K as 15.5 GB against a real
+  ~2.9 GB, producing false DENYs.
+
+- **Four wrong structural values**, found by auditing every entry against its
+  published config: DeepSeek R1 14B layers 40 → 48, Gemma 3 12B layers 46 → 48,
+  Gemma 3 27B hidden 4608 → 5376, Qwen3 235B hidden 7168 → 4096.
+
+- **Gemma 3 vision weights** were missing. The 4B/12B/27B builds are
+  multimodal; footprints now come from the shipped packages, which bundle the
+  SigLIP tower. 4B 2.6 → 3.3 GB, 12B 7.8 → 8.1 GB.
+
+### Fixed — the MCP server was unreachable
+
+`HardwareMcpServer` was only constructed inside `activate()`, where a stdio
+transport binds to a pipe the editor owns. With no `bin` and no
+`mcpServerDefinitionProviders` contribution, no client could spawn it and none
+could discover it. `check_hardware_fit` and `run_local_model` worked and
+answered to nobody.
+
+- Added a standalone entry point, built to `out/mcp-server.js` and exposed as
+  the `r1-hardware-mcp` bin, so agents that are separate processes (Claude
+  Code, Cursor) can spawn it over stdio.
+- `run()` logged to **stdout** immediately after connecting the transport,
+  injecting a non-protocol line into the JSON-RPC stream. Moved to stderr.
+
+### Changed — model library
+
+- Two phantom entries removed. Qwen3 publishes 0.6b/1.7b/4b/8b/14b/30b/32b/235b:
+  `Qwen3-7B` was retagged `Qwen3-8B` with its real config, and `Qwen3-72B`
+  deleted (72B is qwen2.5, a different family).
+- Llama 4 and Qwen3 mapped to real Ollama tags — `llama4:16x17b`,
+  `llama4:128x17b`, `qwen3:8b/14b/32b/235b`. Every model in the matrix is now
+  launchable; previously seven returned a verdict that could not be acted on.
+- MoE models declare `activeParamsB` for throughput. The old blanket "5.5% of
+  total" was calibrated on DeepSeek R1 and wrong elsewhere.
+
+### Internal
+
+- `npm test` now asserts instead of printing, with ten cases pinning the
+  failures above, and exits non-zero on regression. It previously called a
+  removed three-argument API and pointed at a file that does not exist in this
+  repository.
+- Removed `premiumResolutionAudit` and `premiumResolution`: they compared
+  ADVISORY against ENFORCED outcomes to decide whether a Pro tier would rescue
+  a config, and 0.4.x removed tiers entirely.
+
 ## 0.4.1
 - Discoverability fix, no functional changes: `package.json` had `categories: ["Other"]`
   and no `keywords` at all, meaning the listing couldn't surface in Open VSX /
