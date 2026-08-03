@@ -213,19 +213,10 @@ export async function activate(context: vscode.ExtensionContext) {
         })
     );
 
-    // Upgrade to Pro — opens Stripe payment page
+    // Upgrade to Pro — opens Stripe payment page directly (no modal friction)
     context.subscriptions.push(
         vscode.commands.registerCommand('r1hardware.upgradeToPro', async () => {
-            const selection = await vscode.window.showInformationMessage(
-                'Unlock R1 Hardware Engine Pro — $19 one-time lifetime license.',
-                'Upgrade Now ($19)',
-                'Already have a key'
-            );
-            if (selection === 'Upgrade Now ($19)') {
-                vscode.env.openExternal(vscode.Uri.parse('https://buy.stripe.com/3cI6oJ3Yc74JbIk5ffa7C08'));
-            } else if (selection === 'Already have a key') {
-                vscode.commands.executeCommand('r1hardware.activateKey');
-            }
+            vscode.env.openExternal(vscode.Uri.parse('https://buy.stripe.com/3cI6oJ3Yc74JbIk5ffa7C08'));
         })
     );
 

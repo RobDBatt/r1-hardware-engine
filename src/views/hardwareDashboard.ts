@@ -241,16 +241,10 @@ export class HardwareWebviewProvider implements vscode.WebviewViewProvider {
 
                     <!-- Pro Upgrade Banner (Free users only) -->
                     <div id="pro-banner" style="display:none; margin: 16px 0; background: linear-gradient(135deg, #1a2744 0%, #0d1a33 100%); border: 1px solid #2a4a8a; border-radius: 6px; padding: 14px 16px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-                            <div>
-                                <div style="font-weight:700; font-size:0.95em; color:#58a6ff; margin-bottom:4px;">⚡ Unlock Pro — $19 Lifetime</div>
-                                <div style="font-size:0.8em; opacity:0.75; line-height:1.4;">22 models: Llama 4, Qwen3, Mistral, Phi-4, Gemma 3 + 4-bit KV cache</div>
-                            </div>
-                            <div style="display:flex; gap:8px; flex-shrink:0;">
-                                <button id="btn-enter-key" style="background:transparent; border:1px solid #58a6ff; color:#58a6ff; padding:5px 10px; font-size:0.8em; cursor:pointer; border-radius:3px;">Enter Key</button>
-                                <button id="btn-buy-now" style="background:#58a6ff; border:none; color:#000; font-weight:700; padding:5px 12px; font-size:0.8em; cursor:pointer; border-radius:3px;">Buy Now</button>
-                            </div>
-                        </div>
+                        <div style="font-weight:700; font-size:0.95em; color:#58a6ff; margin-bottom:4px;">⚡ Go Pro — $19, one-time</div>
+                        <div style="font-size:0.82em; opacity:0.8; line-height:1.5; margin-bottom:10px;">Run Llama 4, Qwen3, Mistral, Phi-4 &amp; Gemma 3 on your hardware.<br>Enforced authority mode. Lifetime license. No subscription.</div>
+                        <button id="btn-buy-now" style="display:block; width:100%; background:#58a6ff; border:none; color:#000; font-weight:700; padding:7px 12px; font-size:0.85em; cursor:pointer; border-radius:3px; margin-bottom:6px;">Buy Now — $19 Lifetime →</button>
+                        <div style="text-align:center;"><button id="btn-enter-key" style="background:transparent; border:none; color:#58a6ff; font-size:0.75em; cursor:pointer; opacity:0.7; text-decoration:underline; padding:0;">Already have a key? Activate it here</button></div>
                     </div>
 
                     <!-- Intervention Pop-up -->

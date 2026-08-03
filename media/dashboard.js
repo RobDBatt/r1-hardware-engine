@@ -124,18 +124,10 @@ function createLogItem(e) {
         const prev = e.decision.premiumPreview;
         remediationHtml = `
             <div class="remediation-panel premium-crossing">
-                <div style="font-weight:600;margin-bottom:4px;color:var(--vscode-charts-green);">Premium Stabilization Available</div>
-                <div style="margin-bottom:8px;">This request was denied to prevent a crash. Premium can stabilize it safely.</div>
-                <div style="font-size:0.9em;font-family:monospace;background:rgba(0,0,0,0.2);padding:6px;border-radius:4px;margin-bottom:8px;">
-                    <div><strong>Premium would enforce:</strong></div>
-                    <div>Model: ${prev.enforcedConfig.modelId.replace('DeepSeek-R1-Distill-Qwen-', 'R1-')}</div>
-                    <div>Context: ${e.originalRequest.targetContext} → ${prev.enforcedConfig.context}</div>
-                    <div>Quant: ${e.originalRequest.quantPreference || 'Q4_K_M'} → ${prev.enforcedConfig.quantization}</div>
-                    <div>KV Cache: ${prev.enforcedConfig.kvCacheMode}</div>
-                    <div>Pred. VRAM: ${prev.metrics.predictedVramGB.toFixed(1)}GB (${prev.metrics.predictedVramPct.toFixed(0)}%)</div>
-                    <div>Est TPS: ${prev.metrics.estimatedTPS}</div>
-                </div>
-                <button id="btn-activate-pro-log" style="width:100%;background:var(--vscode-charts-green);color:black;font-weight:600;padding:6px;border:none;cursor:pointer;border-radius:2px;">Enable Premium Stabilization</button>
+                <div style="font-weight:600;margin-bottom:4px;color:var(--vscode-charts-green);">Pro can run this on your GPU</div>
+                <div style="margin-bottom:10px;font-size:0.9em;">Your hardware can’t safely run this config in Free mode. Pro would handle it — enforcing a stable quant and context so it actually loads.</div>
+                <div style="font-size:0.85em;opacity:0.75;margin-bottom:8px;">Predicted: ${prev.metrics.predictedVramGB.toFixed(1)}GB VRAM · ~${prev.metrics.estimatedTPS} tok/s</div>
+                <button id="btn-activate-pro-log" style="width:100%;background:#58a6ff;color:black;font-weight:700;padding:7px;border:none;cursor:pointer;border-radius:3px;font-size:0.85em;">Unlock Pro — $19 Lifetime →</button>
             </div>`;
     } else if (status === 'DENY' && e.decision.remediation) {
         remediationHtml = `
@@ -153,9 +145,9 @@ function createLogItem(e) {
         <div style="opacity:0.6;margin-top:2px;">${e.decision.reason || 'Approved safe configuration.'}</div>
         ${remediationHtml}`;
 
-    // Wire up the log-level pro button if present
+    // Wire up the log-level pro button if present — goes direct to Stripe
     const proBtn = div.querySelector('#btn-activate-pro-log');
-    if (proBtn) proBtn.addEventListener('click', () => vscode.postMessage({ type: 'activateKey' }));
+    if (proBtn) proBtn.addEventListener('click', () => vscode.postMessage({ type: 'upgradeToPro' }));
 
     return div;
 }
