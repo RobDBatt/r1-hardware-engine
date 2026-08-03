@@ -9,9 +9,9 @@
 // fit decision is still returned, the user just has to run it manually with
 // whatever backend they use.
 //
-// Coverage last verified against ollama.com/library on 2026-08-03: 20 of the
-// 22 matrix models are launchable. Re-check when adding models — a tag that
-// does not exist fails at pull time, after the user has already been told the
+// Coverage last verified against ollama.com/library on 2026-08-03: every model
+// in the matrix is launchable. Re-check when adding models — a tag that does
+// not exist fails at pull time, after the user has already been told the
 // configuration is safe to run.
 export const OLLAMA_MODEL_MAP: Record<string, string> = {
     'DeepSeek-R1-Distill-Qwen-1.5B': 'deepseek-r1:1.5b',
@@ -35,17 +35,10 @@ export const OLLAMA_MODEL_MAP: Record<string, string> = {
     // 128x17b is Maverick.
     'Llama-4-Scout-17B': 'llama4:16x17b',
     'Llama-4-Maverick-17B': 'llama4:128x17b',
+    'Qwen3-8B': 'qwen3:8b',
     'Qwen3-14B': 'qwen3:14b',
     'Qwen3-32B': 'qwen3:32b',
     'Qwen3-235B-MoE': 'qwen3:235b',
-
-    // Deliberately unmapped — these two matrix entries describe sizes Qwen
-    // never published. Qwen3 ships 0.6b/1.7b/4b/8b/14b/30b/32b/235b: there is
-    // no 7b (the small tier is 8b) and no 72b (that is qwen2.5:72b, a
-    // different family). Mapping them to a near-neighbour would launch a model
-    // whose real footprint does not match the verdict the engine just gave, so
-    // they stay unlaunchable until the matrix entries themselves are corrected.
-    // Qwen3-7B, Qwen3-72B
 };
 
 export function getOllamaTag(modelId: string): string | undefined {
