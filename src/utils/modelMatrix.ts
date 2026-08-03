@@ -16,6 +16,14 @@ export interface ModelSpec {
     Q8_0: number;
     IQ4_XS: number;
   };
+  /**
+   * Interleaved local attention. Most layers attend only to a fixed window, so
+   * their KV cache stops growing once context passes it; only every Nth layer
+   * holds the full context. Absent means every layer is global.
+   *   Gemma 3  — window 1024, every 6th layer global
+   *   Llama 4  — chunked attention 8192, every 4th layer global (NoPE)
+   */
+  localAttention?: { window: number; globalEvery: number };
   proOnly?: boolean;
 }
 
@@ -92,6 +100,7 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     hiddenSize: 5120,
     latentDim: 2048,
     vramGB: { Q4_K_M: 11.0, Q8_0: 18.5, IQ4_XS: 9.9 },
+    localAttention: { window: 8192, globalEvery: 4 },
     proOnly: true,
   },
   'Llama-4-Maverick-17B': {
@@ -102,6 +111,7 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     hiddenSize: 5120,
     latentDim: 2048,
     vramGB: { Q4_K_M: 11.2, Q8_0: 18.8, IQ4_XS: 10.1 },
+    localAttention: { window: 8192, globalEvery: 4 },
     proOnly: true,
   },
   'Llama-3.3-70B': {
@@ -221,6 +231,7 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     hiddenSize: 2560,
     latentDim: 2048,
     vramGB: { Q4_K_M: 2.6, Q8_0: 4.3, IQ4_XS: 2.4 },
+    localAttention: { window: 1024, globalEvery: 6 },
     proOnly: true,
   },
   'Gemma-3-12B': {
@@ -231,6 +242,7 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     hiddenSize: 3840,
     latentDim: 4096,
     vramGB: { Q4_K_M: 7.8, Q8_0: 12.9, IQ4_XS: 7.1 },
+    localAttention: { window: 1024, globalEvery: 6 },
     proOnly: true,
   },
   'Gemma-3-27B': {
@@ -241,6 +253,7 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     hiddenSize: 5376,
     latentDim: 4096,
     vramGB: { Q4_K_M: 17.2, Q8_0: 28.8, IQ4_XS: 15.6 },
+    localAttention: { window: 1024, globalEvery: 6 },
     proOnly: true,
   },
 };
@@ -265,15 +278,34 @@ export const QUANT_BITS: Record<Quantization, number> = {
 
 export class ModelCalculator {
   /**
-   * MLA (Multi-Head Latent Attention) Reasoning Buffer Calculation
-   * Formula: (Layer Count × Latent Dimension × bytesPerParam × tokenCount) / 1024³
+   * KV cache size.
+   *
+   * Base formula: layers × latentDim × bytesPerParam × tokenCount / 1024³,
+   * where latentDim is the per-token, per-layer K+V width (2 × kv_heads ×
+   * head_dim for GQA/MHA, or kv_lora_rank + qk_rope_head_dim for MLA).
+   *
+   * Models with interleaved local attention do not grow every layer with
+   * context: only the global layers hold the full sequence, and the rest cap
+   * out at their window. Treating those as fully global overstates the cache
+   * several-fold at long context and produces false DENYs.
    */
   static calculateReasoningBufferGB(
     model: ModelSpec,
     tokenCount: number = 1024,
     bytesPerParam: number = 2
   ): number {
-    return (model.layers * model.latentDim * bytesPerParam * tokenCount) / 1024 ** 3;
+    const la = model.localAttention;
+    let tokenLayers: number;
+
+    if (la && la.globalEvery > 1) {
+      const globalLayers = Math.floor(model.layers / la.globalEvery);
+      const localLayers = model.layers - globalLayers;
+      tokenLayers = globalLayers * tokenCount + localLayers * Math.min(tokenCount, la.window);
+    } else {
+      tokenLayers = model.layers * tokenCount;
+    }
+
+    return (tokenLayers * model.latentDim * bytesPerParam) / 1024 ** 3;
   }
 
   /**
