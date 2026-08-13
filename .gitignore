@@ -3,3 +3,16 @@ out
 *.vsix
 .vscode-test
 *.log
+
+# Packaged output and the scratch dirs that unpack it for inspection.
+# `*.vsix` was already here; these slipped past it on a technicality — the
+# committed archive was `.vsix.zip`, and `npm run vsix:inspect` unpacks into
+# `_vsixcheck/`, which is a directory. 628 KB of stale build output was tracked,
+# and `_vsixlicensecheck/extension/package.json` still advertised an "Unlock Pro
+# Features" command that the real extension has not shipped for some time —
+# which is exactly the kind of thing that misleads someone reading the tree.
+_vsixcheck/
+_ovsxcheck/
+_vsixlicensecheck/
+*.vsix.zip
+files.zip
