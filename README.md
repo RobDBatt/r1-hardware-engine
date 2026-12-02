@@ -5,6 +5,7 @@
 [![Version](https://img.shields.io/open-vsx/v/R1Hardware/r1-hardware-engine?color=7c3aed&label=version)](https://open-vsx.org/extension/R1Hardware/r1-hardware-engine)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](https://github.com/RobDBatt/r1-hardware-engine/blob/HEAD/LICENSE.txt)
 [![Open VSX](https://img.shields.io/badge/Open%20VSX-install-c160ef)](https://open-vsx.org/extension/R1Hardware/r1-hardware-engine)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-install-007acc)](https://marketplace.visualstudio.com/items?itemName=R1Hardware.r1-hardware-engine)
 [![Website](https://img.shields.io/badge/site-r1hardware.com-0b7285)](https://r1hardware.com)
 
 R1 Hardware Engine predicts whether a local LLM will actually fit and run on
@@ -62,7 +63,8 @@ See [SECURITY.md](https://github.com/RobDBatt/r1-hardware-engine/blob/HEAD/SECUR
 
 ## Install
 
-Install from **[Open VSX](https://open-vsx.org/extension/R1Hardware/r1-hardware-engine)**,
+Install from the **[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=R1Hardware.r1-hardware-engine)** or **[Open VSX](https://open-vsx.org/extension/R1Hardware/r1-hardware-engine)**
+(Cursor, VSCodium, Windsurf and other forks),
 or build from source (below).
 
 After install, open the **R1 Hardware Engine** icon in the Activity Bar, or run
@@ -150,6 +152,7 @@ tune the compatibility heuristics. See [CONTRIBUTING.md](https://github.com/RobD
 
 ## Links
 
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=R1Hardware.r1-hardware-engine) ·
 [Open VSX](https://open-vsx.org/extension/R1Hardware/r1-hardware-engine) ·
 [r1hardware.com](https://r1hardware.com) ·
 [Issues](https://github.com/RobDBatt/r1-hardware-engine/issues) ·
