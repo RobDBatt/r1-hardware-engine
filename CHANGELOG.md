@@ -17,12 +17,19 @@
   step. The launch warning now links to it.
 
 ### Changed
+- Unified-memory machines (Apple Silicon) now budget 0.3 GB of runtime overhead
+  instead of 0.8 GB. Measured with Ollama on a 24 GB Mac across three models at
+  2K–16K context, the memory Ollama reports loaded was within −0.18 to +0.03 GB of
+  file size plus the predicted KV cache. Discrete GPUs keep 0.8 GB: CUDA/ROCm
+  context sits outside what Ollama reports and there are no discrete-GPU
+  measurements to justify lowering it. Verdicts near the limit on a Mac can
+  therefore move from "fits with changes" to "fits".
 - The "predicted not to fit" popup's link button is now labelled
   "View Hardware Options (no affiliate links)" and opens each link once. The
   links were already plain, non-affiliate links.
 
 ### Tests
-- 22 new checks (83 in total) for the Ollama response parsing, the metadata-derived
+- 23 new checks (84 in total) for the Ollama response parsing, the metadata-derived
   KV cache size, installed-model verdicts, KV-cache detection and the
   measured-vs-predicted maths. The three new commands talk to a live Ollama and
   could not be exercised end to end on the build machine, which has no Ollama.

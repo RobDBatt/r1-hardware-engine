@@ -72,5 +72,12 @@ check(Math.abs(slow.tpsError - -0.5) < 1e-9, 'benchmark: half the predicted spee
 check(compareBenchmark({ tag: 't', context: 1, predictedTPS: 1, predictedVramGB: 1, sizeBytes: 1, sizeVramBytes: 1 }) === undefined,
     'benchmark: no timing from Ollama -> no result rather than a fabricated one');
 
+// --- overhead calibration
+import { evaluateAuthorityDecision } from '../utils/authorityEngine';
+const discrete = evaluateAuthorityDecision({ modelId: 'Llama-3.2-3B', targetContext: 4096 }, { free: 24, total: 24, bandwidth: 100 });
+const unified = evaluateAuthorityDecision({ modelId: 'Llama-3.2-3B', targetContext: 4096 }, { free: 24, total: 24, bandwidth: 100, unified: true });
+check(Math.abs(discrete.metrics.predictedVramGB - unified.metrics.predictedVramGB - 0.5) < 0.01,
+    'overhead: unified memory budgets 0.3 GB, discrete keeps 0.8 GB (0.5 GB apart for the same model)');
+
 if (fails.length) { console.error(`\n${fails.length} FAILED`); process.exit(1); }
 console.log('\nAll ollama-tools checks passed.');

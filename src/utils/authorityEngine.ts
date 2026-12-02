@@ -101,10 +101,25 @@ export function evaluateAuthorityDecision(
 // impossible, not "degraded."
 const MAX_OFFLOAD_OVERCOMMIT_RATIO = 2.0;
 
+// Runtime memory beyond weights + KV cache that a launch needs to leave free.
+//
+// Unified memory (Apple Silicon): measured with Ollama on an M-series Mac, 24 GB,
+// across three installed models at 2K-16K context — the memory Ollama reports
+// loaded (/api/ps size_vram) came out within -0.18..+0.03 GB of file size + the
+// predicted KV cache. There is no separate CUDA context or driver allocation, so
+// 0.3 GB is a margin, not a measured cost.
+//
+// Discrete GPUs keep the original 0.8 GB: CUDA/ROCm context and scratch buffers
+// sit outside what Ollama reports, and there are no discrete-GPU measurements
+// behind a lower number. Lowering it blind would turn near-misses into false
+// "fits".
+export const UNIFIED_OVERHEAD_GB = 0.3;
+export const DISCRETE_OVERHEAD_GB = 0.8;
+
 function checkViability(
     config: RuntimeConfig,
     model: any,
-    hardware: { free: number, bandwidth: number },
+    hardware: { free: number, bandwidth: number, unified?: boolean },
     allowOffload = false
 ): { isViable: boolean, metrics: DecisionMetrics, requiredVRAM: number } {
     const quant = config.quantization as Quantization;
@@ -112,7 +127,7 @@ function checkViability(
     const bytesPerParam = config.kvCacheMode === "q4" ? 0.5 : 2.0;
 
     const cacheSize = ModelCalculator.calculateReasoningBufferGB(model, config.context, bytesPerParam);
-    const overhead = 0.8;
+    const overhead = hardware.unified ? UNIFIED_OVERHEAD_GB : DISCRETE_OVERHEAD_GB;
     const totalNeeded = weightSize + cacheSize + overhead;
 
     // The real, unconditional answer to "does this fit in VRAM alone?" —
