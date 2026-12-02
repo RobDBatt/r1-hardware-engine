@@ -75,6 +75,9 @@ After install, open the **R1 Hardware Engine** icon in the Activity Bar, or run
 | Command | What it does |
 |---|---|
 | `R1 Hardware: Scan Hardware` | Detect GPU VRAM and system memory |
+| `R1 Hardware: Check Installed Ollama Models` | Judge the models you already have in Ollama, including ones outside the library (estimated from the model's own metadata) |
+| `R1 Hardware: Measure vs Predicted` | Run an installed model, measure real tokens/sec and VRAM use, and compare with the prediction. Copy the result into a GitHub issue to help calibrate the estimates |
+| `R1 Hardware: Set Up 4-bit KV Cache` | Check how your Ollama server is configured and copy the exact commands to enable a 4-bit KV cache |
 | `R1 Hardware: What Can I Run?` | List every model in the library that fits this machine, largest first, plus the ones that can run split across GPU and system RAM, with an estimated speed and ready-made llama.cpp flags |
 | `R1 Hardware: Validate & Run Local Model` | Evaluate a model request against live hardware limits, and — if safe and Ollama is running — actually launch it |
 | `R1 Hardware: Open Reasoning` | Open the reasoning artifact view |

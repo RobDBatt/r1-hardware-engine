@@ -2,7 +2,7 @@
   "name": "r1-hardware-engine",
   "displayName": "R1 Hardware Engine",
   "description": "Free, open-source hardware-fit prediction for local LLMs — tells you before you load a model whether it'll run, and can actually gate execution for real via Ollama.",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "publisher": "R1Hardware",
   "icon": "media/icon.png",
   "license": "GPL-3.0",
@@ -40,6 +40,9 @@
     "onCommand:r1-engine.simulateThinking",
     "onCommand:r1-engine.validateAndRun",
     "onCommand:r1-engine.whatCanIRun",
+    "onCommand:r1-engine.installedModels",
+    "onCommand:r1-engine.benchmark",
+    "onCommand:r1-engine.setupKvCache",
     "onStartupFinished",
     "onView:r1-hardware-dashboard-v3"
   ],
@@ -87,6 +90,24 @@
         "description": "Lists every model in the library that fits this machine, largest first, and launches the one you pick."
       },
       {
+        "command": "r1-engine.installedModels",
+        "title": "R1 Hardware: Check Installed Ollama Models",
+        "category": "R1 Hardware",
+        "description": "Judges the models you already have in Ollama against this machine, including ones outside the library."
+      },
+      {
+        "command": "r1-engine.benchmark",
+        "title": "R1 Hardware: Measure vs Predicted",
+        "category": "R1 Hardware",
+        "description": "Runs an installed model, measures real speed and VRAM use, and compares them with the prediction."
+      },
+      {
+        "command": "r1-engine.setupKvCache",
+        "title": "R1 Hardware: Set Up 4-bit KV Cache",
+        "category": "R1 Hardware",
+        "description": "Checks how your Ollama server is configured and gives the exact commands to enable a 4-bit KV cache."
+      },
+      {
         "command": "r1-engine.openReasoning",
         "title": "R1 Hardware: Open Reasoning",
         "category": "R1 Hardware"
@@ -115,7 +136,7 @@
     "compile": "node scripts/bundle.mjs",
     "vscode:prepublish": "npm run typecheck && npm run compile",
     "vsix": "npx vsce package --no-dependencies",
-    "test": "tsx src/dev/authoritySelfTest.ts && tsx src/dev/whatFitsTest.ts && tsx src/dev/offloadPlannerTest.ts && tsx src/dev/gateTest.ts",
+    "test": "tsx src/dev/authoritySelfTest.ts && tsx src/dev/whatFitsTest.ts && tsx src/dev/offloadPlannerTest.ts && tsx src/dev/gateTest.ts && tsx src/dev/ollamaToolsTest.ts",
     "vsix:inspect": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$vsix = Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1; Remove-Item -Recurse -Force .\\_vsixcheck -ErrorAction SilentlyContinue; Expand-Archive $vsix.FullName -DestinationPath .\\_vsixcheck -Force; Write-Host 'VSIX:' $vsix.Name; Write-Host 'Has out/extension.js:' (Test-Path .\\_vsixcheck\\extension\\out\\extension.js); Write-Host 'Has node_modules/zod:' (Test-Path .\\_vsixcheck\\extension\\node_modules\\zod);\"",
     "publish:openvsx": "npm run vsix && node scripts/publish.mjs"
   },

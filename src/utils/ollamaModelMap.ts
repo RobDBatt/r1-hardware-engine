@@ -70,3 +70,8 @@ export const OLLAMA_MODEL_MAP: Record<string, string> = {
 export function getOllamaTag(modelId: string): string | undefined {
     return OLLAMA_MODEL_MAP[modelId];
 }
+
+/** Reverse lookup: which library model an installed Ollama tag corresponds to. */
+export function getModelIdForTag(tag: string): string | undefined {
+    return Object.entries(OLLAMA_MODEL_MAP).find(([, t]) => t === tag)?.[0];
+}

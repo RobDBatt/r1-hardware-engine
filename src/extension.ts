@@ -13,6 +13,7 @@ import { FirstRun } from './utils/firstRun';
 import { maybePromptForFeedback } from './utils/feedbackPrompt';
 import { listRunnableModels, groupOf } from './utils/whatFits';
 import { FULL_MATRIX } from './utils/modelMatrix';
+import { registerOllamaTools } from './commands/ollamaTools';
 import { OutputConsole } from './utils/outputConsole';
 import { LicenseService } from './utils/licenseService';
 
@@ -114,6 +115,8 @@ export async function activate(context: vscode.ExtensionContext) {
     }
     // 2. Register Commands
     console.log('R1 Engine: Registering commands...');
+    registerOllamaTools(context, outputChannel);
+
     context.subscriptions.push(
         vscode.commands.registerCommand('r1-engine.scanHardware', async () => {
             const stats = await HardwareScanner.scan();
@@ -211,15 +214,16 @@ export async function activate(context: vscode.ExtensionContext) {
                     } else if (decision.status === "DENY") {
                         const opts = ["OK"];
                         if (decision.remediation && decision.remediation.length > 0) {
-                            opts.push("View Upgrade Options");
+                            opts.push("View Hardware Options (no affiliate links)");
                         }
 
                         vscode.window.showErrorMessage(
                             `R1 Authority Violation: ${decision.reason}\nExecution denied: this model is predicted not to fit your hardware.`,
                             ...opts
                         ).then(s => {
-                            if (s === "View Upgrade Options" && decision.remediation) {
-                                decision.remediation.forEach(r => vscode.env.openExternal(vscode.Uri.parse(r.affiliateUrl)));
+                            if (s === "View Hardware Options (no affiliate links)" && decision.remediation) {
+                                [...new Set(decision.remediation.map(r => r.affiliateUrl))]
+                                    .forEach(u => vscode.env.openExternal(vscode.Uri.parse(u)));
                             }
                         });
                     }
@@ -241,7 +245,8 @@ export async function activate(context: vscode.ExtensionContext) {
 
             if (result.launched && result.warning) {
                 outputChannel.appendLine(`R1 Engine: Launch warning — ${result.warning}`);
-                vscode.window.showWarningMessage(`⚠️ ${result.message}\n${result.warning}`);
+                vscode.window.showWarningMessage(`⚠️ ${result.message}\n${result.warning}`, 'Set up 4-bit KV cache')
+                    .then(s => { if (s) vscode.commands.executeCommand('r1-engine.setupKvCache'); });
                 maybePromptForFeedback(context).catch(e => console.error('R1 Engine: feedback prompt failed:', e));
             } else if (result.launched) {
                 vscode.window.showInformationMessage(`✅ ${result.message}`);

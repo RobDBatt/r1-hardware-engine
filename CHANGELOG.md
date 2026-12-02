@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.1
+
+### Added
+- `R1 Hardware: Check Installed Ollama Models` judges the models already in your
+  Ollama install. Library models use their verified entry; others are estimated
+  from the model's own metadata (layers, KV heads, file size) and labelled as
+  estimates. Models whose metadata Ollama doesn't report are reported as
+  "could not be judged" rather than given a guess.
+- `R1 Hardware: Measure vs Predicted` runs an installed model through Ollama,
+  reads Ollama's own timing and VRAM figures, and shows predicted vs measured
+  speed and memory, with a button to copy the result into a GitHub issue.
+- `R1 Hardware: Set Up 4-bit KV Cache` reads the running Ollama server's KV-cache
+  setting (macOS/Linux) and gives the exact per-OS commands. The extension still
+  cannot change another program's environment, so enabling it is a copy-and-run
+  step. The launch warning now links to it.
+
+### Changed
+- The "predicted not to fit" popup's link button is now labelled
+  "View Hardware Options (no affiliate links)" and opens each link once. The
+  links were already plain, non-affiliate links.
+
+### Tests
+- 22 new checks (83 in total) for the Ollama response parsing, the metadata-derived
+  KV cache size, installed-model verdicts, KV-cache detection and the
+  measured-vs-predicted maths. The three new commands talk to a live Ollama and
+  could not be exercised end to end on the build machine, which has no Ollama.
+
 ## 0.6.0
 
 Minor: new commands and a much larger model library. Verdicts for the 21

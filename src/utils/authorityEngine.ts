@@ -1,19 +1,21 @@
 import { AuthorityDecision, RuntimeConfig, DecisionMetrics } from '../types/authority';
 import { HardwareStats } from './hardwareScanner';
-import { ModelMatrix, Quantization, QUANT_BITS, ModelCalculator, FULL_MATRIX } from './modelMatrix';
+import { ModelMatrix, Quantization, QUANT_BITS, ModelCalculator, FULL_MATRIX, ModelSpec } from './modelMatrix';
 import { AffiliateMapper } from './affiliateMapper';
 
 export interface AuthorityInput {
     modelId: string;
     targetContext: number;
     quantPreference?: string;
+    /** Judge a model that is not in the library (e.g. one read from a local Ollama install). */
+    spec?: ModelSpec;
 }
 
 export function evaluateAuthorityDecision(
     input: AuthorityInput,
     hardware: { free: number, total: number, bandwidth: number, unified?: boolean }
 ): AuthorityDecision {
-    const modelSpec = FULL_MATRIX[input.modelId];
+    const modelSpec = input.spec ?? FULL_MATRIX[input.modelId];
     if (!modelSpec) {
         return {
             status: "DENY",
@@ -106,7 +108,7 @@ function checkViability(
     allowOffload = false
 ): { isViable: boolean, metrics: DecisionMetrics, requiredVRAM: number } {
     const quant = config.quantization as Quantization;
-    const weightSize = ModelMatrix.getWeightVRAM(config.modelId, quant);
+    const weightSize = model.vramGB?.[quant] ?? ModelMatrix.getWeightVRAM(config.modelId, quant);
     const bytesPerParam = config.kvCacheMode === "q4" ? 0.5 : 2.0;
 
     const cacheSize = ModelCalculator.calculateReasoningBufferGB(model, config.context, bytesPerParam);
