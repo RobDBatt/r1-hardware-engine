@@ -6,6 +6,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnRefresh   = document.getElementById('btn-refresh');
 
     if (btnRefresh)  btnRefresh.addEventListener('click',  () => vscode.postMessage({ type: 'refreshHardware' }));
+    const btnWhat = document.getElementById('btn-what-can-i-run');
+    if (btnWhat)     btnWhat.addEventListener('click',     () => vscode.postMessage({ type: 'whatCanIRun' }));
 });
 
 // ── Message handler ─────────────────────────────────────────────────────────

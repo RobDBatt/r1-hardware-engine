@@ -11,7 +11,7 @@ export interface AuthorityInput {
 
 export function evaluateAuthorityDecision(
     input: AuthorityInput,
-    hardware: { free: number, total: number, bandwidth: number }
+    hardware: { free: number, total: number, bandwidth: number, unified?: boolean }
 ): AuthorityDecision {
     const modelSpec = FULL_MATRIX[input.modelId];
     if (!modelSpec) {
@@ -63,11 +63,15 @@ export function evaluateAuthorityDecision(
         }
     });
 
-    // Strategy C: CPU Offload (Last Resort)
-    strategies.push(() => {
-        config.cpuOffload = "partial";
-        return checkViability(config, modelSpec, hardware, true);
-    });
+    // Strategy C: CPU Offload (Last Resort). Not on unified memory: on Apple
+    // Silicon the "VRAM" and the system RAM are the same pool, so moving layers
+    // to the CPU frees nothing and would report a fit that does not exist.
+    if (!hardware.unified) {
+        strategies.push(() => {
+            config.cpuOffload = "partial";
+            return checkViability(config, modelSpec, hardware, true);
+        });
+    }
 
     // Execute Strategies
     for (const strategy of strategies) {

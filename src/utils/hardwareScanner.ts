@@ -17,6 +17,24 @@ export interface HardwareStats {
     memoryBandwidthGBs?: number;
 }
 
+/**
+ * Memory bandwidth in GB/s for an NVIDIA card, from its name as nvidia-smi
+ * reports it. These are the published figures for the common models; anything
+ * unrecognised gets a deliberately low default so estimates err slow.
+ * Order matters: a longer name must be tested before the shorter one it contains.
+ */
+export function estimateNvidiaBandwidth(name: string): number {
+    const table: Array<[RegExp, number]> = [
+        [/5090/, 1792], [/5080/, 960], [/5070 Ti/, 896], [/5070/, 672], [/5060/, 448],
+        [/4090/, 1008], [/4080/, 717],
+        [/4070 Ti SUPER/i, 672], [/4070 Ti/, 504], [/4070/, 504], [/4060 Ti/, 288], [/4060/, 272],
+        [/3090/, 936], [/3080 Ti/, 912], [/3080/, 760], [/3070/, 448], [/3060 Ti/, 448], [/3060/, 360],
+        [/A100/, 1555], [/H100/, 3350],
+    ];
+    for (const [re, bw] of table) if (re.test(name)) return bw;
+    return 100;
+}
+
 export class HardwareScanner {
     /**
      * Legacy method for structured stats.
@@ -35,7 +53,7 @@ export class HardwareScanner {
     /**
      * Primary API matching the MCP server requirements.
      */
-    static async getVRAM(): Promise<{ total: number, free: number, bandwidth: number, gpuModel: string }> {
+    static async getVRAM(): Promise<{ total: number, free: number, bandwidth: number, gpuModel: string, unified: boolean }> {
         const platform = os.platform();
         let stats: HardwareStats;
 
@@ -51,7 +69,9 @@ export class HardwareScanner {
             total: stats.vramTotalGB,
             free: stats.vramAvailableGB,
             bandwidth: stats.memoryBandwidthGBs || 50, // Default heuristic
-            gpuModel: stats.gpuModel
+            gpuModel: stats.gpuModel,
+            // Apple Silicon: the GPU's memory and the system's RAM are one pool
+            unified: stats.isAppleSilicon
         };
     }
 
@@ -66,17 +86,7 @@ export class HardwareScanner {
             const [name, total, free] = lines[0].split(',').map(s => s.trim());
             const vramTotalGB = parseFloat(total) / 1024;
 
-            // Heuristic for memory bandwidth based on model names
-            let bandwidth = 100; // Default
-            if (name.includes('4090')) bandwidth = 1008;
-            else if (name.includes('3090')) bandwidth = 936;
-            else if (name.includes('4080')) bandwidth = 716;
-            else if (name.includes('3080')) bandwidth = 760;
-            else if (name.includes('A100')) bandwidth = 1555;
-            else if (name.includes('H100')) bandwidth = 3350;
-            else if (name.includes('4070')) bandwidth = 256;
-            else if (name.includes('4060')) bandwidth = 256;
-            else if (name.includes('4050')) bandwidth = 192;
+            const bandwidth = estimateNvidiaBandwidth(name);
 
             return {
                 vramTotalGB,

@@ -9,7 +9,7 @@
 // fit decision is still returned, the user just has to run it manually with
 // whatever backend they use.
 //
-// Coverage last verified against ollama.com/library on 2026-08-03: every model
+// Coverage last verified against ollama.com/library on 2026-12-02: every model
 // in the matrix is launchable. Re-check when adding models — a tag that does
 // not exist fails at pull time, after the user has already been told the
 // configuration is safe to run.
@@ -39,6 +39,32 @@ export const OLLAMA_MODEL_MAP: Record<string, string> = {
     'Qwen3-14B': 'qwen3:14b',
     'Qwen3-32B': 'qwen3:32b',
     'Qwen3-235B-MoE': 'qwen3:235b',
+
+    // Verified against ollama.com/library on 2026-12-02. `qwen3.5:35b` is the
+    // A3B MoE and `qwen3.5:122b` the A10B; both are the q4_K_M build.
+    'GPT-OSS-20B': 'gpt-oss:20b',
+    'GPT-OSS-120B': 'gpt-oss:120b',
+    'Qwen3.5-2B': 'qwen3.5:2b',
+    'Qwen3.5-4B': 'qwen3.5:4b',
+    'Qwen3.5-9B': 'qwen3.5:9b',
+    'Qwen3.5-27B': 'qwen3.5:27b',
+    'Qwen3.5-35B-A3B': 'qwen3.5:35b',
+    'Qwen3.5-122B-A10B': 'qwen3.5:122b',
+
+    // Verified against ollama.com/library on 2026-12-02. gemma4 e2b/e4b are the
+    // effective-parameter edge models; 26b is the A4B MoE.
+    'Llama-3.1-8B': 'llama3.1:8b',
+    'Llama-3.1-70B': 'llama3.1:70b',
+    'Gemma-4-E2B': 'gemma4:e2b',
+    'Gemma-4-E4B': 'gemma4:e4b',
+    'Gemma-4-12B': 'gemma4:12b',
+    'Gemma-4-26B-A4B': 'gemma4:26b',
+    'Gemma-4-31B': 'gemma4:31b',
+    'Qwen3.6-27B': 'qwen3.6:27b',
+    'Qwen3.6-35B-A3B': 'qwen3.6:35b-a3b',
+    'Qwen3.8-27B': 'qwen3.8:27b',
+    'Qwen3-Coder-30B-A3B': 'qwen3-coder:30b',
+    'Qwen3-Coder-480B-A35B': 'qwen3-coder:480b',
 };
 
 export function getOllamaTag(modelId: string): string | undefined {

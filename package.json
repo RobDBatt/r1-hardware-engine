@@ -2,7 +2,7 @@
   "name": "r1-hardware-engine",
   "displayName": "R1 Hardware Engine",
   "description": "Free, open-source hardware-fit prediction for local LLMs — tells you before you load a model whether it'll run, and can actually gate execution for real via Ollama.",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "publisher": "R1Hardware",
   "icon": "media/icon.png",
   "license": "GPL-3.0",
@@ -39,6 +39,7 @@
     "onCommand:r1-engine.scanHardware",
     "onCommand:r1-engine.simulateThinking",
     "onCommand:r1-engine.validateAndRun",
+    "onCommand:r1-engine.whatCanIRun",
     "onStartupFinished",
     "onView:r1-hardware-dashboard-v3"
   ],
@@ -49,7 +50,7 @@
         {
           "id": "r1-engine-sidebar",
           "title": "R1 Hardware Engine",
-          "icon": "media/icon.png"
+          "icon": "media/r1-activity.svg"
         }
       ]
     },
@@ -62,11 +63,28 @@
         }
       ]
     },
+    "configuration": {
+      "title": "R1 Hardware Engine",
+      "properties": {
+        "r1-engine.systemMemoryBandwidthGBs": {
+          "type": "number",
+          "default": 50,
+          "minimum": 5,
+          "description": "Speed of your system RAM in GB/s, used to estimate how fast a model runs when part of it is held in RAM. Dual-channel DDR4 is about 40, dual-channel DDR5 about 60 to 90."
+        }
+      }
+    },
     "commands": [
       {
         "command": "r1-engine.scanHardware",
         "title": "R1 Hardware: Scan Hardware",
         "category": "R1 Hardware"
+      },
+      {
+        "command": "r1-engine.whatCanIRun",
+        "title": "R1 Hardware: What Can I Run?",
+        "category": "R1 Hardware",
+        "description": "Lists every model in the library that fits this machine, largest first, and launches the one you pick."
       },
       {
         "command": "r1-engine.openReasoning",
@@ -97,7 +115,7 @@
     "compile": "node scripts/bundle.mjs",
     "vscode:prepublish": "npm run typecheck && npm run compile",
     "vsix": "npx vsce package --no-dependencies",
-    "test": "tsx src/dev/authoritySelfTest.ts",
+    "test": "tsx src/dev/authoritySelfTest.ts && tsx src/dev/whatFitsTest.ts && tsx src/dev/offloadPlannerTest.ts && tsx src/dev/gateTest.ts",
     "vsix:inspect": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$vsix = Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1; Remove-Item -Recurse -Force .\\_vsixcheck -ErrorAction SilentlyContinue; Expand-Archive $vsix.FullName -DestinationPath .\\_vsixcheck -Force; Write-Host 'VSIX:' $vsix.Name; Write-Host 'Has out/extension.js:' (Test-Path .\\_vsixcheck\\extension\\out\\extension.js); Write-Host 'Has node_modules/zod:' (Test-Path .\\_vsixcheck\\extension\\node_modules\\zod);\"",
     "publish:openvsx": "npm run vsix && node scripts/publish.mjs"
   },

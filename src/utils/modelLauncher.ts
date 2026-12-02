@@ -6,6 +6,8 @@ export interface LaunchResult {
     launched: boolean;
     backend: 'ollama' | 'none';
     message: string;
+    /** Set when the model launched but part of the enforced config could not be applied. */
+    warning?: string;
 }
 
 /**
@@ -52,9 +54,18 @@ export async function launchModel(config: RuntimeConfig): Promise<LaunchResult> 
         };
     }
 
+    // Ollama sets the KV cache type for the whole server (OLLAMA_KV_CACHE_TYPE,
+    // which needs OLLAMA_FLASH_ATTENTION=1), not per request, so a "q4" KV cache
+    // in the enforced config is not something this launch can apply. The launch
+    // goes ahead, but the caller is told, rather than being shown a setting that
+    // was never in effect.
+    const warning = config.kvCacheMode === 'q4'
+        ? 'The adjusted config assumed a 4-bit KV cache. Ollama only applies that if the server was started with OLLAMA_KV_CACHE_TYPE=q4_0 and OLLAMA_FLASH_ATTENTION=1; otherwise this run uses more memory than predicted.'
+        : undefined;
     return {
         launched: true,
         backend: 'ollama',
-        message: `Launched ${tag} via Ollama (context=${config.context}, kvCache=${config.kvCacheMode}). Response: ${(result.response || '').trim().slice(0, 200)}`
+        message: `Launched ${tag} via Ollama (context=${config.context}). Response: ${(result.response || '').trim().slice(0, 200)}`,
+        ...(warning ? { warning } : {})
     };
 }

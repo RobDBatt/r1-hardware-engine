@@ -22,6 +22,7 @@ interface Case {
     ctx: number;
     freeGB: number;
     totalGB: number;
+    unified?: boolean;
     expect: AuthorityStatus | AuthorityStatus[];
     why: string;
 }
@@ -87,6 +88,75 @@ const CASES: Case[] = [
         why: '43 GB of weights is not recoverable by any stabilisation strategy',
     },
     {
+        name: 'gpt-oss 20B at 32K on 24 GB — sliding window',
+        modelId: 'GPT-OSS-20B', ctx: 32768, freeGB: 22, totalGB: 24,
+        expect: 'ALLOW',
+        why: '14 GB of weights plus ~0.75 GB KV: half the layers cap at a 128-token '
+            + 'window. A DENY here means localAttention is being ignored',
+    },
+    {
+        name: 'gpt-oss 120B on a 24 GB card — MoE footprint',
+        modelId: 'GPT-OSS-120B', ctx: 8192, freeGB: 22, totalGB: 24,
+        expect: 'DENY',
+        why: '117B total needs ~65 GB resident; sizing it from the 5.1B active '
+            + 'parameters would wrongly allow it',
+    },
+    {
+        name: 'Qwen3.5 9B at 128K on 16 GB — hybrid linear attention',
+        modelId: 'Qwen3.5-9B', ctx: 131072, freeGB: 12.8, totalGB: 16,
+        expect: 'ALLOW',
+        why: 'only 8 of 32 layers hold a growing KV cache, ~4 GB at 128K. Treating '
+            + 'every layer as full attention gives ~16 GB and a false DENY',
+    },
+    {
+        name: 'Qwen3.5 122B on a 24 GB card — MoE footprint',
+        modelId: 'Qwen3.5-122B-A10B', ctx: 8192, freeGB: 22, totalGB: 24,
+        expect: 'DENY',
+        why: '81 GB resident at Q4_K_M; the 10B active parameters are not the footprint',
+    },
+    {
+        name: 'Gemma 4 12B at 128K on 24 GB — mixed head widths',
+        modelId: 'Gemma-4-12B', ctx: 131072, freeGB: 22, totalGB: 24,
+        expect: 'ALLOW',
+        why: '8 GB of weights plus ~2.3 GB KV: 8 global layers use 1024-wide K+V and the '
+            + 'rest cap at a 1024-token window. Using the local 4096 width for every '
+            + 'layer gives ~51 GB and a false DENY'
+    },
+    {
+        name: 'Gemma 4 31B at 32K on 24 GB',
+        modelId: 'Gemma-4-31B', ctx: 32768, freeGB: 22, totalGB: 24,
+        expect: ['DOWNGRADED', 'DENY'],
+        why: '20 GB of weights plus ~3.3 GB KV cannot fit 22 GB free untouched. A plain '
+            + 'ALLOW means the KV estimate has been understated',
+    },
+    {
+        name: 'Llama 3.1 8B at 4K on a 12 GB card',
+        modelId: 'Llama-3.1-8B', ctx: 4096, freeGB: 10, totalGB: 12,
+        expect: 'ALLOW',
+        why: '4.9 GB of weights plus a small KV cache is a comfortable fit',
+    },
+    {
+        name: 'Qwen3-Coder 480B on a 96 GB machine — MoE footprint',
+        modelId: 'Qwen3-Coder-480B-A35B', ctx: 8192, freeGB: 90, totalGB: 96,
+        expect: 'DENY',
+        why: '480B total needs ~290 GB resident; the 35B active parameters are not the footprint',
+    },
+    {
+        name: '32B at 16K on a 24 GB Mac — offload cannot help',
+        modelId: 'DeepSeek-R1-Distill-Qwen-32B', ctx: 16384, freeGB: 16.8, totalGB: 24, unified: true,
+        expect: 'DENY',
+        why: '20.2 GB of weights against 16.8 GB usable. Offload used to be allowed to '
+            + 'rescue this (DOWNGRADED to 2K context), but on unified memory the CPU and GPU '
+            + 'share one pool, so nothing is freed. A DOWNGRADED here is a false fit',
+    },
+    {
+        name: 'the same 32B on a discrete 24 GB-class card can still offload',
+        modelId: 'DeepSeek-R1-Distill-Qwen-32B', ctx: 16384, freeGB: 16.8, totalGB: 24,
+        expect: 'DOWNGRADED',
+        why: 'with separate system RAM, partial offload is a real option, so only unified '
+            + 'memory should lose it',
+    },
+    {
         name: 'unknown model id',
         modelId: 'Not-A-Real-Model', ctx: 4096, freeGB: 22, totalGB: 24,
         expect: 'DENY',
@@ -104,7 +174,7 @@ for (const c of CASES) {
     try {
         const d = evaluateAuthorityDecision(
             { modelId: c.modelId, targetContext: c.ctx },
-            mockHardware(c.freeGB, c.totalGB)
+            { ...mockHardware(c.freeGB, c.totalGB), unified: c.unified }
         );
         got = d.status;
         detail = `predicted ${d.metrics.predictedVramGB.toFixed(2)} GB `

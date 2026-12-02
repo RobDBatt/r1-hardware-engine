@@ -84,7 +84,7 @@ export class FirstRun {
             if (hasRemediation) opts.push('View Upgrade Options');
 
             const selection = await vscode.window.showErrorMessage(
-                `🚫 R1 Authority: ${modelShort} at 16K context would crash your system — ${predPct}% predicted VRAM on ${gpu} (${vramStr}). Execution blocked.`,
+                `🚫 R1 Authority: ${modelShort} at 16K context is predicted not to fit — ${predPct}% of VRAM on ${gpu} (${vramStr}). Execution blocked.`,
                 ...opts
             );
             if (selection === 'Try a Smaller Model') {

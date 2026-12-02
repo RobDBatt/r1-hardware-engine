@@ -39,6 +39,9 @@ export class HardwareWebviewProvider implements vscode.WebviewViewProvider {
                 case 'refreshHardware':
                     await this.refreshHardware();
                     break;
+                case 'whatCanIRun':
+                    vscode.commands.executeCommand('r1-engine.whatCanIRun');
+                    break;
                 // keep existing for backward compatibility
                 case 'refresh':
                     await this.update();
@@ -249,7 +252,8 @@ export class HardwareWebviewProvider implements vscode.WebviewViewProvider {
                     <!-- We keep them but simplify for this authority-centric view -->
                     
                     <div class="actions" style="margin-top: 24px;">
-                         <button id="btn-refresh">Refresh Hardware</button>
+                         <button id="btn-what-can-i-run">What can I run?</button>
+                         <button id="btn-refresh" class="secondary">Refresh Hardware</button>
                     </div>
                 </div>
 

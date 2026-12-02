@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as os from 'os';
 import { HardwareScanner } from './utils/hardwareScanner';
 import { HardwareWebviewProvider } from './views/hardwareDashboard';
 import { ReasoningArtifactProvider } from './views/reasoningArtifact';
@@ -9,6 +10,9 @@ import { launchModel } from './utils/modelLauncher';
 // Note: HardwareMcpServer will be lazy‑loaded inside activate() to avoid top‑level import failures
 import { ReleaseNotes } from './utils/releaseNotes';
 import { FirstRun } from './utils/firstRun';
+import { maybePromptForFeedback } from './utils/feedbackPrompt';
+import { listRunnableModels, groupOf } from './utils/whatFits';
+import { FULL_MATRIX } from './utils/modelMatrix';
 import { OutputConsole } from './utils/outputConsole';
 import { LicenseService } from './utils/licenseService';
 
@@ -16,7 +20,6 @@ import { LicenseService } from './utils/licenseService';
 const outputChannel = vscode.window.createOutputChannel("R1 Engine Status");
 
 export async function activate(context: vscode.ExtensionContext) {
-    vscode.window.showInformationMessage('R1 Engine Activating (Authority Mode)');
     outputChannel.appendLine('R1 Engine: Activation sequence started.');
 
     // Initialize Secrets / Authority
@@ -25,7 +28,8 @@ export async function activate(context: vscode.ExtensionContext) {
     // 0. Status Bar & Log
     const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
     statusItem.text = "$(shield) R1 Authority: OK";
-    statusItem.tooltip = "R1 Hardware Authority is active and monitoring.";
+    statusItem.tooltip = "R1 Hardware Authority is active and monitoring. Click to see what models can run on this machine.";
+    statusItem.command = 'r1-engine.whatCanIRun';
     statusItem.show();
     context.subscriptions.push(statusItem);
 
@@ -135,10 +139,14 @@ export async function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         vscode.commands.registerCommand('r1-engine.validateAndRun', async () => {
             // 1. Simple Configuration Wizard
-            const modelLabel = await vscode.window.showQuickPick(['7B', '14B', '32B'], {
-                placeHolder: 'Select Target Model'
-            }) as "7B" | "14B" | "32B" | undefined;
-            if (!modelLabel) return;
+            const modelPick = await vscode.window.showQuickPick(
+                Object.entries(FULL_MATRIX)
+                    .sort(([, a], [, b]) => a.family.localeCompare(b.family) || a.paramsB - b.paramsB)
+                    .map(([id, m]) => ({ label: m.name, description: m.family, modelId: id })),
+                { placeHolder: 'Select Target Model', matchOnDescription: true }
+            );
+            if (!modelPick) return;
+            const modelId = modelPick.modelId;
 
             const contextSize = await vscode.window.showQuickPick(['2048', '4096', '8192', '16384', '32768'], {
                 placeHolder: 'Select Context Window'
@@ -149,14 +157,6 @@ export async function activate(context: vscode.ExtensionContext) {
                 placeHolder: 'Select Batch Size'
             });
             if (!batch) return;
-
-            // Map to real IDs
-            const modelMap: Record<string, string> = {
-                '7B': 'DeepSeek-R1-Distill-Qwen-7B',
-                '14B': 'DeepSeek-R1-Distill-Qwen-14B',
-                '32B': 'DeepSeek-R1-Distill-Qwen-32B'
-            };
-            const modelId = modelMap[modelLabel];
 
             // 2. Request Authority
 
@@ -215,7 +215,7 @@ export async function activate(context: vscode.ExtensionContext) {
                         }
 
                         vscode.window.showErrorMessage(
-                            `R1 Authority Violation: ${decision.reason}\nExecution Denied to prevent system crash.`,
+                            `R1 Authority Violation: ${decision.reason}\nExecution denied: this model is predicted not to fit your hardware.`,
                             ...opts
                         ).then(s => {
                             if (s === "View Upgrade Options" && decision.remediation) {
@@ -239,20 +239,141 @@ export async function activate(context: vscode.ExtensionContext) {
             const result = await launchModel(config);
             outputChannel.appendLine(`R1 Engine: Launch result — launched=${result.launched}, backend=${result.backend}. ${result.message}`);
 
-            if (result.launched) {
+            if (result.launched && result.warning) {
+                outputChannel.appendLine(`R1 Engine: Launch warning — ${result.warning}`);
+                vscode.window.showWarningMessage(`⚠️ ${result.message}\n${result.warning}`);
+                maybePromptForFeedback(context).catch(e => console.error('R1 Engine: feedback prompt failed:', e));
+            } else if (result.launched) {
                 vscode.window.showInformationMessage(`✅ ${result.message}`);
+                maybePromptForFeedback(context).catch(e => console.error('R1 Engine: feedback prompt failed:', e));
             } else {
                 vscode.window.showWarningMessage(`⚠️ Did not launch: ${result.message}`);
             }
         });
     }
 
+    // What can I run? — every model in the library, judged against this machine
+    context.subscriptions.push(
+        vscode.commands.registerCommand('r1-engine.whatCanIRun', async () => {
+            const hw = await HardwareScanner.getVRAM();
+
+            const ctxPick = await vscode.window.showQuickPick(
+                ['4096', '8192', '16384', '32768'].map(c => ({ label: c, description: `${parseInt(c) / 1024}K tokens` })),
+                { placeHolder: `${hw.gpuModel} · ${hw.free.toFixed(1)} GB free — what context window do you need?` }
+            );
+            if (!ctxPick) return;
+            const targetContext = parseInt(ctxPick.label);
+
+            // Offload plans need a discrete GPU with its own VRAM: on Apple Silicon the
+            // "VRAM" is the system RAM, and with no GPU found there is nothing to split.
+            const system = (!hw.unified && hw.total > 0)
+                ? {
+                    ramFreeGB: os.freemem() / 1024 ** 3,
+                    ramBandwidthGBs: vscode.workspace.getConfiguration('r1-engine').get<number>('systemMemoryBandwidthGBs', 50)
+                }
+                : undefined;
+
+            const all = listRunnableModels(hw, targetContext, system);
+            const fits = all.filter(m => groupOf(m) === 'fits');
+            const adjusted = all.filter(m => groupOf(m) === 'changes');
+            const offloaded = all.filter(m => groupOf(m) === 'offload');
+            const denied = all.length - fits.length - adjusted.length - offloaded.length;
+
+            const toItem = (m: typeof all[number]): vscode.QuickPickItem & { modelId: string } => {
+                const plan = m.offloadPlan;
+                if (plan) {
+                    return {
+                        modelId: m.id,
+                        label: m.name,
+                        description: `${plan.gpuGB.toFixed(1)} GB GPU + ${plan.cpuGB.toFixed(1)} GB RAM · ~${m.estimatedTPS} tok/s (estimate)`,
+                        detail: plan.kind === 'moe'
+                            ? `${m.family} — ${plan.expertsOnGpuPct}% of experts on the GPU, the rest in RAM`
+                            : `${m.family} — ${plan.gpuLayers} of ${plan.totalLayers} layers on the GPU`
+                    };
+                }
+                const changes: string[] = [];
+                if (m.context < targetContext) changes.push(`context ${m.context / 1024}K`);
+                if (m.kvCacheMode === 'q4') changes.push('4-bit KV cache');
+                if (m.cpuOffload !== 'none') changes.push('CPU offload');
+                return {
+                    modelId: m.id,
+                    label: m.name,
+                    description: `${m.predictedVramGB.toFixed(1)} GB · up to ~${m.estimatedTPS} tok/s`,
+                    detail: m.status === 'ALLOW' ? m.family : `${m.family} — needs: ${changes.join(', ')}`
+                };
+            };
+
+            const items: Array<vscode.QuickPickItem & { modelId?: string }> = [];
+            const addGroup = (title: string, list: typeof all) => {
+                if (!list.length) return;
+                items.push({ label: `${title} (${list.length})`, kind: vscode.QuickPickItemKind.Separator });
+                items.push(...list.map(toItem));
+            };
+            addGroup('Fits as asked', fits);
+            addGroup('Fits with changes', adjusted);
+            addGroup('Runs with CPU offload — slower', offloaded);
+            if (!items.length) {
+                vscode.window.showWarningMessage(
+                    `Nothing in the library is predicted to fit ${hw.free.toFixed(1)} GB free at ${targetContext / 1024}K context.`
+                );
+                return;
+            }
+
+            const pick = await vscode.window.showQuickPick(items, {
+                placeHolder: `${fits.length} fit, ${adjusted.length} need changes, ${offloaded.length} run with offload, ${denied} won't fit`,
+                matchOnDescription: true,
+                matchOnDetail: true
+            });
+            if (!pick || !pick.modelId) return;
+
+            const chosen = all.find(m => m.id === pick.modelId)!;
+            if (chosen.offloadPlan) {
+                const plan = chosen.offloadPlan;
+                const buttons = ['Copy llama.cpp flags'];
+                if (chosen.status !== 'DENY') buttons.push('Launch via Ollama');
+                const sel = await vscode.window.showInformationMessage(
+                    `${chosen.name} can run split across GPU and RAM at roughly ${chosen.estimatedTPS} tok/s `
+                    + `(an estimate from memory bandwidth, not a measurement). ${plan.cpuGB.toFixed(1)} GB will live in system RAM.`
+                    + (chosen.status === 'DENY' ? ' The launch gate will not start this one for you, so use the flags with llama.cpp.' : ''),
+                    ...buttons
+                );
+                if (sel === 'Copy llama.cpp flags') {
+                    await vscode.env.clipboard.writeText(`llama-server -m <path-to-model.gguf> ${plan.llamaCppArgs.join(' ')}`);
+                    vscode.window.showInformationMessage('Copied. Replace <path-to-model.gguf> with your model file.');
+                } else if (sel === 'Launch via Ollama') {
+                    const d = await requestExecutionAuthority({ modelId: chosen.id, targetContext, source: 'ui' });
+                    if (d.status !== 'DENY') runModel(d.enforcedConfig);
+                }
+                return;
+            }
+
+            const decision = await requestExecutionAuthority({ modelId: pick.modelId, targetContext, source: 'ui' });
+            if (decision.status === 'DENY') {
+                vscode.window.showErrorMessage(`R1 Authority: ${decision.reason}`);
+                return;
+            }
+            const sel = await vscode.window.showInformationMessage(
+                decision.status === 'ALLOW'
+                    ? `${pick.label} fits at ${targetContext / 1024}K context. Launch via Ollama?`
+                    : `${pick.label} needs adjustments (${decision.reason}). Launch with the adjusted config?`,
+                'Launch'
+            );
+            if (sel === 'Launch') runModel(decision.enforcedConfig);
+        })
+    );
+
     // Export Blessed Profile
     context.subscriptions.push(
         vscode.commands.registerCommand('r1-engine.exportBlessedProfile', async () => {
             // Wizard
-            const modelLabel = await vscode.window.showQuickPick(['7B', '14B', '32B'], { placeHolder: 'Export: Select Target Model' }) as "7B" | "14B" | "32B" | undefined;
-            if (!modelLabel) return;
+            const modelPick = await vscode.window.showQuickPick(
+                Object.entries(FULL_MATRIX)
+                    .sort(([, x], [, y]) => x.family.localeCompare(y.family) || x.paramsB - y.paramsB)
+                    .map(([id, m]) => ({ label: m.name, description: m.family, modelId: id })),
+                { placeHolder: 'Export: Select Target Model', matchOnDescription: true }
+            );
+            if (!modelPick) return;
+            const modelId = modelPick.modelId;
 
             const contextSize = await vscode.window.showQuickPick(['2048', '4096', '8192', '16384'], { placeHolder: 'Export: Select Context Window' });
             if (!contextSize) return;
@@ -260,13 +381,6 @@ export async function activate(context: vscode.ExtensionContext) {
             const batch = await vscode.window.showQuickPick(['1', '2', '4'], { placeHolder: 'Export: Select Batch Size' });
             if (!batch) return;
 
-            // Map to real IDs
-            const modelMap: Record<string, string> = {
-                '7B': 'DeepSeek-R1-Distill-Qwen-7B',
-                '14B': 'DeepSeek-R1-Distill-Qwen-14B',
-                '32B': 'DeepSeek-R1-Distill-Qwen-32B'
-            };
-            const modelId = modelMap[modelLabel];
             const targetContext = parseInt(contextSize);
 
             // Request Authority

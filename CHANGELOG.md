@@ -1,5 +1,111 @@
 # Changelog
 
+## 0.6.0
+
+Minor: new commands and a much larger model library. Verdicts for the 21
+models that were already in the library are unchanged, except on Apple Silicon
+(see the first item under Fixed).
+
+### Added — "What Can I Run?"
+
+`R1 Hardware: What Can I Run?` judges every model in the library against this
+machine, at the context window you pick, using the same engine that gates real
+launches. It lists what fits as asked, what fits with changes (and which), and
+what can run split across GPU and system RAM. Pick one to launch it.
+
+The older **Validate & Run** and **Export Blessed Profile** commands only ever
+offered three DeepSeek R1 sizes (7B, 14B, 32B); they now offer the whole
+library.
+
+### Added — CPU offload planner
+
+For models too big for VRAM, estimates how a split between GPU and RAM would
+run and gives llama.cpp flags for it (`-ngl`, and `--n-cpu-moe` for MoE
+models). MoE models spill far better than dense ones: attention stays on the
+GPU and only a few experts are read per token, so a 35B MoE can be usable on a
+12 GB card where a dense 32B manages a few tokens per second.
+
+These speeds are estimates from memory bandwidth, not measurements, and are
+shown as such. The launch gate is unchanged: it still refuses what it would
+refuse; the planner explains what is possible with other tools. Not offered on
+Apple Silicon (VRAM and RAM are one pool) or when no GPU is detected.
+
+New setting `r1-engine.systemMemoryBandwidthGBs` (default 50) for your RAM speed.
+
+### Added — 20 models, 12 families (21 -> 41 models)
+
+gpt-oss 20B/120B; Qwen3.5 2B/4B/9B/27B/35B-A3B/122B-A10B; Qwen3.6 27B/35B-A3B;
+Qwen3.8 27B; Qwen3-Coder 30B-A3B/480B-A35B; Gemma 4 E2B/E4B/12B/26B-A4B/31B;
+Llama 3.1 8B/70B. Architecture is taken from each model's `config.json` and
+footprints from the Ollama tag sizes, checked on 2026-12-02. All 21 existing
+Ollama tags were re-verified.
+
+Two architecture features needed engine support:
+
+- **Hybrid linear attention (Qwen3.5/3.6/3.8):** three of every four layers
+  keep a fixed-size state instead of a KV cache that grows with context.
+- **Mixed head widths (Gemma 4):** global and local layers use different K+V
+  widths, via a new optional `localLatentDim`. Existing models are unaffected.
+
+Left out on purpose: DeepSeek V4.1 (cloud-only on Ollama), Llama 3.1 405B, and
+the very largest MoE models.
+
+### Changed
+
+- **Spill-to-RAM speed is now fixed, not random.** It was `2 + random() * 3`
+  tok/s, so the same setup gave a different answer on every scan. It is now a
+  constant inside that range, and the tier is unchanged.
+- **GPU bandwidth table corrected.** The RTX 4070 was listed at 256 GB/s (it is
+  504), the 4060 at 256 (272), and the 3060 and 3070 were missing and fell back
+  to a 100 GB/s default. Added the 50-series. Speed estimates for these cards
+  rise accordingly, so fewer of them are labelled "Degraded".
+- **Quieter.** Removed the "R1 Engine Activating" popup shown on every start.
+  The update notice now appears only when the minor or major version changes,
+  not on fresh installs (the first-run scan is the welcome) or patch releases.
+- **Wording.** The extension no longer says a model "would crash your system".
+  The prediction is that it will not fit; what happens next depends on the
+  backend and the machine.
+- A one-time, dismissible "star / rate" prompt after the first successful
+  launch. It stores only that it was shown and sends nothing.
+
+### Fixed
+
+- **Apple Silicon no longer gets a CPU-offload "rescue".** When a model didn't
+  fit, the last stabilisation step was to move layers to the CPU and allow up to
+  twice the free memory. On a Mac the GPU and CPU share one pool of memory, so
+  that frees nothing, yet it turned a "won't fit" into a "fits, at 2K context".
+  A 32B model on a 24 GB Mac was reported as DOWNGRADED; it is now DENY. Verdicts
+  that depended on offload on Apple Silicon will now be stricter. Discrete GPUs
+  are unchanged.
+- **A launch no longer reports a KV-cache setting it did not apply.** When the
+  engine downgraded a run by switching to a 4-bit KV cache, the launch message
+  said `kvCache=q4`, but Ollama only sets the KV cache type for the whole server
+  (`OLLAMA_KV_CACHE_TYPE`, with `OLLAMA_FLASH_ATTENTION=1`), never per request,
+  so the extension could not apply it. The launch still goes ahead, but it now
+  comes back with a `warning` (shown as a warning notification, and included in
+  the MCP tool result for agents) naming the setting, instead of a plain success.
+- README: stale version badge, wrong Qwen3 sizes, and a claim that a test
+  covered the launch gate when none did.
+
+### Known limitations
+
+- A DOWNGRADED verdict that relies on the 4-bit KV cache is only true if your
+  Ollama server was started with the settings above. Otherwise the model uses
+  more memory than predicted. The launch is allowed, with the warning above.
+- The extension detects NVIDIA GPUs and Apple Silicon only. AMD and Intel
+  cards are not detected.
+- Fit and speed figures are computed, not measured on hardware.
+
+### Tests
+
+`npm test` now runs four suites (61 checks): the engine verdicts, the
+what-can-run list, the offload planner, and the launch gate. The gate suite
+replaces Ollama's HTTP client with a recorder and asserts that a DENY, an
+unknown model, and all 41 models on a 0.5 GB card never contact Ollama, and
+that a downgraded launch uses the enforced context rather than the request.
+It also scans the source so that a new call path to the launcher fails the
+build until it is reviewed.
+
 ## 0.5.1
 
 Packaging only — no functional change from 0.5.0.

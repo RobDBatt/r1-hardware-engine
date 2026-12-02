@@ -32,7 +32,7 @@ export class AuthorityLogProvider implements vscode.WebviewViewProvider {
         this._log.unshift(event);
         if (this._log.length > 20) this._log.pop();
 
-        // Check for "prevented" increments (severity warning/critical often means prevented crash)
+        // Check for "prevented" increments (severity warning/critical often means a risky launch was blocked or adjusted)
         if (event.severity !== 'info') {
             this._preventedCount++;
         }
@@ -87,7 +87,7 @@ export class AuthorityLogProvider implements vscode.WebviewViewProvider {
             <body>
                 <div class="header">
                     <span class="title">Authority Log</span>
-                    <span id="counter" class="counter" title="Crashes prevented">0 Prevented</span>
+                    <span id="counter" class="counter" title="Launches blocked or adjusted">0 Prevented</span>
                 </div>
                 <div id="log-list" class="log-list">
                     <!-- Logs injection -->

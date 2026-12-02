@@ -27,6 +27,10 @@ export interface ModelSpec {
    *   Llama 4  — chunked attention 8192, every 4th layer global (NoPE)
    */
   localAttention?: { window: number; globalEvery: number };
+  /** K+V width of the local (windowed) layers when it differs from the global
+   *  layers' `latentDim`. Gemma 4 uses narrower heads on its global layers than
+   *  its local ones, so one width for both would be wrong either way. */
+  localLatentDim?: number;
   proOnly?: boolean;
 }
 
@@ -272,6 +276,284 @@ export const PRO_MATRIX: Record<string, ModelSpec> = {
     localAttention: { window: 1024, globalEvery: 6 },
     proOnly: true,
   },
+
+  // OpenAI gpt-oss
+  // MoE with every expert resident (paramsB is total, activeParamsB drives
+  // throughput only). Attention alternates sliding-window (128) and full
+  // layers, hence globalEvery: 2. latentDim = 2 x 8 KV heads x 64 head_dim.
+  // Architecture from each model's config.json on Hugging Face; footprints
+  // from ollama.com/library/gpt-oss/tags, 2026-12-02. The weights ship as
+  // native MXFP4, so Ollama has one tag and Q4_K_M / IQ4_XS are that same
+  // size. Q8_0 is estimated (params x 8.5 bits) because no such tag exists.
+  'GPT-OSS-20B': {
+    name: 'gpt-oss (20B MoE)',
+    family: 'OpenAI gpt-oss',
+    paramsB: 21,
+    activeParamsB: 3.6,
+    layers: 24,
+    hiddenSize: 2880,
+    latentDim: 1024,
+    vramGB: { Q4_K_M: 14.0, Q8_0: 22.3, IQ4_XS: 14.0 },
+    localAttention: { window: 128, globalEvery: 2 },
+    proOnly: true,
+  },
+  'GPT-OSS-120B': {
+    name: 'gpt-oss (120B MoE)',
+    family: 'OpenAI gpt-oss',
+    paramsB: 117,
+    activeParamsB: 5.1,
+    layers: 36,
+    hiddenSize: 2880,
+    latentDim: 1024,
+    vramGB: { Q4_K_M: 65.0, Q8_0: 124.3, IQ4_XS: 65.0 },
+    localAttention: { window: 128, globalEvery: 2 },
+    proOnly: true,
+  },
+
+  // Alibaba Qwen3.5
+  // Hybrid: 3 of every 4 layers are Gated DeltaNet (linear attention) whose
+  // state is a fixed size, independent of context; only every 4th layer is
+  // full attention and grows a KV cache. That fits the localAttention shape
+  // with globalEvery: 4. The window is not an attention window here: it is
+  // the number of tokens whose KV bytes equal one linear layer's recurrent
+  // state (value_heads x 128 x 128 x 4 B fp32, divided by latentDim x 2 B),
+  // so the constant state is counted rather than assumed free.
+  // latentDim = 2 x KV heads x 256 head_dim. Architecture from each model's
+  // config.json on Hugging Face; footprints are the q4_K_M and q8_0 tag sizes
+  // on ollama.com/library/qwen3.5/tags, 2026-12-02 (they include the vision
+  // encoder). IQ4_XS is not published and is 0.9 x Q4_K_M, as elsewhere.
+  'Qwen3.5-2B': {
+    name: 'Qwen3.5 (2B)',
+    family: 'Alibaba Qwen3.5',
+    paramsB: 2,
+    layers: 24,
+    hiddenSize: 2048,
+    latentDim: 1024,
+    vramGB: { Q4_K_M: 1.9, Q8_0: 2.7, IQ4_XS: 1.7 },
+    localAttention: { window: 512, globalEvery: 4 },
+    proOnly: true,
+  },
+  'Qwen3.5-4B': {
+    name: 'Qwen3.5 (4B)',
+    family: 'Alibaba Qwen3.5',
+    paramsB: 4,
+    layers: 32,
+    hiddenSize: 2560,
+    latentDim: 2048,
+    vramGB: { Q4_K_M: 3.3, Q8_0: 5.2, IQ4_XS: 3.0 },
+    localAttention: { window: 512, globalEvery: 4 },
+    proOnly: true,
+  },
+  'Qwen3.5-9B': {
+    name: 'Qwen3.5 (9B)',
+    family: 'Alibaba Qwen3.5',
+    paramsB: 9,
+    layers: 32,
+    hiddenSize: 4096,
+    latentDim: 2048,
+    vramGB: { Q4_K_M: 6.6, Q8_0: 10.0, IQ4_XS: 5.9 },
+    localAttention: { window: 512, globalEvery: 4 },
+    proOnly: true,
+  },
+  'Qwen3.5-27B': {
+    name: 'Qwen3.5 (27B)',
+    family: 'Alibaba Qwen3.5',
+    paramsB: 27,
+    layers: 64,
+    hiddenSize: 5120,
+    latentDim: 2048,
+    vramGB: { Q4_K_M: 17.0, Q8_0: 30.0, IQ4_XS: 15.3 },
+    localAttention: { window: 768, globalEvery: 4 },
+    proOnly: true,
+  },
+  'Qwen3.5-35B-A3B': {
+    name: 'Qwen3.5 (35B MoE)',
+    family: 'Alibaba Qwen3.5',
+    paramsB: 35,
+    activeParamsB: 3,
+    layers: 40,
+    hiddenSize: 2048,
+    latentDim: 1024,
+    vramGB: { Q4_K_M: 22.0, Q8_0: 39.0, IQ4_XS: 19.8 },
+    localAttention: { window: 1024, globalEvery: 4 },
+    proOnly: true,
+  },
+  // Q8_0 is estimated: Ollama publishes only q4_K_M for the 122B.
+  'Qwen3.5-122B-A10B': {
+    name: 'Qwen3.5 (122B MoE)',
+    family: 'Alibaba Qwen3.5',
+    paramsB: 122,
+    activeParamsB: 10,
+    layers: 48,
+    hiddenSize: 3072,
+    latentDim: 1024,
+    vramGB: { Q4_K_M: 81.0, Q8_0: 135.0, IQ4_XS: 72.9 },
+    localAttention: { window: 2048, globalEvery: 4 },
+    proOnly: true,
+  },
+
+  // Meta Llama 3.1
+  // Same 70B architecture as Llama 3.3. Footprints from ollama.com/library/
+  // llama3.1/tags, 2026-12-02 (8B config read from Hugging Face; the 70B repo is
+  // gated, so its architecture is taken from the identical 3.3 entry). The 405B
+  // (243 GB at Q4) is left out: nobody runs it on a single machine here.
+  'Llama-3.1-8B': {
+    name: 'Llama 3.1 (8B)',
+    family: 'Meta Llama 3',
+    paramsB: 8,
+    layers: 32,
+    hiddenSize: 4096,
+    latentDim: 2048,
+    vramGB: { Q4_K_M: 4.9, Q8_0: 8.5, IQ4_XS: 4.4 },
+    proOnly: true,
+  },
+  'Llama-3.1-70B': {
+    name: 'Llama 3.1 (70B)',
+    family: 'Meta Llama 3',
+    paramsB: 70,
+    layers: 80,
+    hiddenSize: 8192,
+    latentDim: 2048,
+    vramGB: { Q4_K_M: 43.0, Q8_0: 75.0, IQ4_XS: 38.7 },
+    proOnly: true,
+  },
+
+  // Google Gemma 4
+  // Interleaved attention like Gemma 3, but the global layers use wider heads
+  // (global_head_dim 512, few KV heads) than the local ones (head_dim 256), so
+  // latentDim is the global width and localLatentDim the local one. Both K and V
+  // are counted even though the config sets attention_k_eq_v, which is the safe
+  // direction. The E2B/E4B configs also share KV across their last 20/18 layers;
+  // that saving is ignored, so their cache is slightly overstated at long
+  // context. Architecture from each model's config.json on Hugging Face;
+  // footprints are the it-q4_K_M and it-q8_0 tag sizes on ollama.com/library/
+  // gemma4/tags, 2026-12-02. IQ4_XS is 0.9 x Q4_K_M, as elsewhere.
+  'Gemma-4-E2B': {
+    name: 'Gemma 4 (E2B)',
+    family: 'Google Gemma',
+    paramsB: 5,
+    layers: 35,
+    hiddenSize: 1536,
+    latentDim: 1024,
+    localLatentDim: 512,
+    vramGB: { Q4_K_M: 4.6, Q8_0: 6.0, IQ4_XS: 4.1 },
+    localAttention: { window: 512, globalEvery: 5 },
+    proOnly: true,
+  },
+  'Gemma-4-E4B': {
+    name: 'Gemma 4 (E4B)',
+    family: 'Google Gemma',
+    paramsB: 8,
+    layers: 42,
+    hiddenSize: 2560,
+    latentDim: 2048,
+    localLatentDim: 1024,
+    vramGB: { Q4_K_M: 6.6, Q8_0: 9.0, IQ4_XS: 5.9 },
+    localAttention: { window: 512, globalEvery: 6 },
+    proOnly: true,
+  },
+  'Gemma-4-12B': {
+    name: 'Gemma 4 (12B)',
+    family: 'Google Gemma',
+    paramsB: 12,
+    layers: 48,
+    hiddenSize: 3840,
+    latentDim: 1024,
+    localLatentDim: 4096,
+    vramGB: { Q4_K_M: 8.0, Q8_0: 13.0, IQ4_XS: 7.2 },
+    localAttention: { window: 1024, globalEvery: 6 },
+    proOnly: true,
+  },
+  'Gemma-4-26B-A4B': {
+    name: 'Gemma 4 (26B MoE)',
+    family: 'Google Gemma',
+    paramsB: 26,
+    activeParamsB: 4,
+    layers: 30,
+    hiddenSize: 2816,
+    latentDim: 2048,
+    localLatentDim: 4096,
+    vramGB: { Q4_K_M: 18.0, Q8_0: 28.0, IQ4_XS: 16.2 },
+    localAttention: { window: 1024, globalEvery: 6 },
+    proOnly: true,
+  },
+  'Gemma-4-31B': {
+    name: 'Gemma 4 (31B)',
+    family: 'Google Gemma',
+    paramsB: 31,
+    layers: 60,
+    hiddenSize: 5376,
+    latentDim: 4096,
+    localLatentDim: 8192,
+    vramGB: { Q4_K_M: 20.0, Q8_0: 34.0, IQ4_XS: 18.0 },
+    localAttention: { window: 1024, globalEvery: 6 },
+    proOnly: true,
+  },
+
+  // Alibaba Qwen3.6 / Qwen3.8
+  // Same hybrid architecture as Qwen3.5 (see the note above those entries), and
+  // the same windows for the same shapes. Qwen3.8 currently ships only a 27B on
+  // Ollama. Footprints are q4_K_M / q8_0 tag sizes, 2026-12-02.
+  'Qwen3.6-27B': {
+    name: 'Qwen3.6 (27B)',
+    family: 'Alibaba Qwen3.6',
+    paramsB: 27,
+    layers: 64,
+    hiddenSize: 5120,
+    latentDim: 2048,
+    vramGB: { Q4_K_M: 17.0, Q8_0: 30.0, IQ4_XS: 15.3 },
+    localAttention: { window: 768, globalEvery: 4 },
+    proOnly: true,
+  },
+  'Qwen3.6-35B-A3B': {
+    name: 'Qwen3.6 (35B MoE)',
+    family: 'Alibaba Qwen3.6',
+    paramsB: 35,
+    activeParamsB: 3,
+    layers: 40,
+    hiddenSize: 2048,
+    latentDim: 1024,
+    vramGB: { Q4_K_M: 24.0, Q8_0: 39.0, IQ4_XS: 21.6 },
+    localAttention: { window: 1024, globalEvery: 4 },
+    proOnly: true,
+  },
+  'Qwen3.8-27B': {
+    name: 'Qwen3.8 (27B)',
+    family: 'Alibaba Qwen3.8',
+    paramsB: 27,
+    layers: 64,
+    hiddenSize: 5120,
+    latentDim: 2048,
+    vramGB: { Q4_K_M: 18.0, Q8_0: 30.0, IQ4_XS: 16.2 },
+    localAttention: { window: 768, globalEvery: 4 },
+    proOnly: true,
+  },
+
+  // Alibaba Qwen3-Coder
+  // Plain full-attention MoE (no sliding window). latentDim = 2 x KV heads x 128.
+  // Footprints from the q4_K_M / q8_0 tags, 2026-12-02.
+  'Qwen3-Coder-30B-A3B': {
+    name: 'Qwen3-Coder (30B MoE)',
+    family: 'Alibaba Qwen3-Coder',
+    paramsB: 30,
+    activeParamsB: 3.3,
+    layers: 48,
+    hiddenSize: 2048,
+    latentDim: 1024,
+    vramGB: { Q4_K_M: 19.0, Q8_0: 32.0, IQ4_XS: 17.1 },
+    proOnly: true,
+  },
+  'Qwen3-Coder-480B-A35B': {
+    name: 'Qwen3-Coder (480B MoE)',
+    family: 'Alibaba Qwen3-Coder',
+    paramsB: 480,
+    activeParamsB: 35,
+    layers: 62,
+    hiddenSize: 6144,
+    latentDim: 2048,
+    vramGB: { Q4_K_M: 290.0, Q8_0: 510.0, IQ4_XS: 261.0 },
+    proOnly: true,
+  },
 };
 
 // Combined for Pro users
@@ -292,6 +574,9 @@ export const QUANT_BITS: Record<Quantization, number> = {
   [Quantization.IQ4_XS]: 4.25,
 };
 
+/** Estimated tok/s when weights spill from VRAM into system RAM. */
+const SPILL_TPS = 3;
+
 export class ModelCalculator {
   /**
    * KV cache size.
@@ -311,17 +596,18 @@ export class ModelCalculator {
     bytesPerParam: number = 2
   ): number {
     const la = model.localAttention;
-    let tokenLayers: number;
 
     if (la && la.globalEvery > 1) {
       const globalLayers = Math.floor(model.layers / la.globalEvery);
       const localLayers = model.layers - globalLayers;
-      tokenLayers = globalLayers * tokenCount + localLayers * Math.min(tokenCount, la.window);
-    } else {
-      tokenLayers = model.layers * tokenCount;
+      const localWidth = model.localLatentDim ?? model.latentDim;
+      const elements =
+        globalLayers * tokenCount * model.latentDim +
+        localLayers * Math.min(tokenCount, la.window) * localWidth;
+      return (elements * bytesPerParam) / 1024 ** 3;
     }
 
-    return (tokenLayers * model.latentDim * bytesPerParam) / 1024 ** 3;
+    return (model.layers * tokenCount * model.latentDim * bytesPerParam) / 1024 ** 3;
   }
 
   /**
@@ -335,7 +621,9 @@ export class ModelCalculator {
     fitsInVRAM: boolean
   ): number {
     if (!fitsInVRAM) {
-      return 2 + Math.random() * 3; // 2–5 TPS when spilling to RAM
+      // Spilling to system RAM is typically 2–5 tok/s. A fixed figure inside
+      // that range, not a random one: the same setup must give the same answer.
+      return SPILL_TPS;
     }
     const bytesPerWeight = bitsPerWeight / 8;
     return bandwidthGBs / (activeParamsB * bytesPerWeight);

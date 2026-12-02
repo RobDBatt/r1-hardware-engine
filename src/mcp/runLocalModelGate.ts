@@ -22,7 +22,7 @@ export interface RunLocalModelResult extends LaunchResult {
  */
 export async function runLocalModelGate(
     args: RunLocalModelArgs,
-    hardware?: { total: number; free: number; bandwidth: number; gpuModel: string }
+    hardware?: { total: number; free: number; bandwidth: number; gpuModel: string; unified?: boolean }
 ): Promise<RunLocalModelResult> {
     const hw = hardware || await HardwareScanner.getVRAM();
 
